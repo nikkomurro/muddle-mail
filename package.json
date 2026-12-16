@@ -1,0 +1,22 @@
+{
+  "name": "muddle-mail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A multiplayer write, draw and guess party game",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

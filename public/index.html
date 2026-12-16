@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Muddle Mail</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Write it, draw it, guess it, ruin it. A multiplayer drawing game for groups."
+    />
+    <meta property="og:title" content="Muddle Mail" />
+    <meta
+      property="og:description"
+      content="Write it, draw it, guess it, ruin it. A multiplayer drawing game for groups."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc629'/%3E%3Cpath d='M5 9h22v15H5zM5 9l11 9 11-9' fill='%23fff' stroke='%23241a3d' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&family=Gochi+Hand&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="shell">
+      <header class="gut">
+        <button class="logo fat" id="logo">Muddle Mail</button><span class="sp"></span>
+        <button class="ico" id="mute" aria-label="Sound on or off"></button>
+        <button class="ico" id="help" aria-label="How to play">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+            <path d="M8 8.5a4 4 0 1 1 5.6 3.7c-1 .5-1.6 1.2-1.6 2.5" />
+            <path d="M12 19h.01" />
+          </svg>
+        </button>
+      </header>
+      <main id="app"></main>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="how">
+      <h2>How it works</h2>
+      <ol>
+        <li>Everyone writes a silly sentence and posts it.</li>
+        <li>You receive someone else's sentence. Draw it. No letters or numbers.</li>
+        <li>The next person sees only your drawing and writes what they think it is.</li>
+        <li>That keeps going, one person at a time, until every envelope has been round the group.</li>
+        <li>Open the envelopes together and see how it went wrong. Nobody keeps score.</li>
+      </ol>
+      <p class="note" style="margin-bottom: 16px">
+        Drawing keys: B pen, E eraser, F fill, L line, R box, O oval, Ctrl or Cmd + Z to undo.
+      </p>
+      <form method="dialog"><button class="btn">Got it</button></form>
+    </dialog>
+    <dialog id="ask">
+      <h2></h2>
+      <p style="margin-bottom: 18px"></p>
+      <div class="foot">
+        <button class="btn" value="y"></button><button class="btn white" value="n">Cancel</button>
+      </div>
+    </dialog>
+    <script src="net.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
