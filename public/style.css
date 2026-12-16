@@ -45,6 +45,7 @@ body {
     16px/1.5 Figtree,
     system-ui,
     sans-serif;
+  overflow-x: hidden;
   overflow-x: clip;
   transition: background 0.35s;
 }
@@ -116,6 +117,7 @@ header .logo {
   background: none;
   border: 0;
   padding: 4px 0;
+  min-height: 44px;
   color: var(--on);
   white-space: nowrap;
 }
@@ -127,6 +129,7 @@ header .sp {
   height: 44px;
   border-radius: 50%;
   border: 0;
+  background: rgba(127, 127, 127, 0.18);
   background: color-mix(in srgb, var(--on) 12%, transparent);
   color: var(--on);
   display: grid;
@@ -154,6 +157,7 @@ main {
   font-weight: 800;
   font-size: 17px;
   min-height: 48px;
+  max-width: 100%;
   padding: 10px 20px;
   box-shadow: 0 5px 0 var(--s);
   transition:
@@ -716,6 +720,7 @@ textarea::placeholder {
 }
 .paper {
   position: relative;
+  width: 100%;
   width: min(100cqw, 160cqh);
   aspect-ratio: 8/5;
   background: #fff;
@@ -899,6 +904,7 @@ input[type='range'] {
   transform: translateY(-4px);
 }
 .seen {
+  width: min(100%, 620px, max(260px, calc((100vh - 452px) * 1.6)));
   width: min(100%, 620px, max(260px, calc((100dvh - 452px) * 1.6)));
   aspect-ratio: 8/5;
   position: relative;
@@ -943,6 +949,7 @@ input[type='range'] {
   width: 100%;
   margin: 0 auto;
   padding-bottom: 16px;
+  height: calc(100vh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   min-height: 440px;
 }
@@ -1195,6 +1202,7 @@ dialog ol {
 
 @media (min-width: 1000px) {
   #turn {
+    height: calc(100vh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     min-height: 560px;
   }
@@ -1215,6 +1223,7 @@ dialog ol {
     min-height: 0;
   }
   .paper {
+    width: 100%;
     width: min(100cqw, calc((100dvh - 440px) * 1.6));
     min-width: min(100%, 300px);
   }
@@ -1344,6 +1353,249 @@ dialog ol {
     gap: 8px;
   }
 }
+/* Groups around the drawing controls. Invisible, so every layout above is unchanged,
+   except on phones held sideways, where they become columns. */
+.bar > .brush,
+.bar > .acts,
+.bar > .mates {
+  display: contents;
+}
+/* Long names wrap on small phones instead of running off the screen. */
+.mid .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A long press on the paper, or quick taps on the tools, should not select text or open a menu. */
+.draw,
+.bar {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (max-width: 600px) {
+  /* On phones, show at most two rows of empty seats, so the host reaches the start button sooner. */
+  .crew li[aria-hidden]:nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  /* On the narrowest phones, three rows of colours, so each is wide enough for a finger. */
+  .pal {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .pal button,
+  .pal label {
+    height: 36px;
+  }
+}
+
+/* Phones held sideways: little height, plenty of width. */
+@media (orientation: landscape) and (max-height: 500px) {
+  header {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  header .logo {
+    font-size: 20px;
+  }
+  #turn {
+    min-height: 0;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .status {
+    gap: 8px;
+  }
+  .pips i {
+    display: none;
+  }
+  .pips span {
+    font-size: 14px;
+  }
+  .ask small {
+    font-size: 13px;
+  }
+  .ask strong {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+  .dial {
+    width: 46px;
+    height: 46px;
+    font-size: 16px;
+  }
+  .dial b {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Writing and guessing: the drawing or last line beside the letter, not above it. */
+  .write.pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+    align-items: center;
+    gap: 16px;
+    padding-block: 0;
+  }
+  .seen {
+    width: 100%;
+    width: min(100%, calc((100dvh - 150px) * 1.6));
+  }
+  .letter {
+    padding: 10px 14px;
+    border-width: 10px;
+    gap: 8px;
+  }
+  .letter textarea {
+    font-size: 24px;
+    min-height: 64px;
+    padding: 4px;
+  }
+
+  /* Pass the device */
+  .mid {
+    gap: 10px;
+    padding-block: 8px;
+  }
+  .mid .stamp {
+    --w: 72px !important;
+  }
+  .mid h2 {
+    font-size: 30px;
+  }
+
+  /* Opening the envelopes */
+  #reveal {
+    height: calc(100vh - 52px - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 52px - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+  .feed {
+    padding: 12px;
+    gap: 12px;
+  }
+  .feed .env svg {
+    width: min(200px, 40vw);
+  }
+  .feed .env h2 {
+    font-size: 26px;
+  }
+  .pg .pic {
+    width: min(540px, 100%, calc((100vh - 170px) * 1.6));
+    width: min(540px, 100%, calc((100dvh - 170px) * 1.6));
+  }
+  .pg .say {
+    font-size: 22px;
+  }
+}
+
+/* Wide enough for three columns: colours and brush on the left, paper in the middle,
+   tools and Done on the right. Narrower phones held sideways keep the stacked layout and scroll. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 700px) {
+  #turn[data-kind='draw'] {
+    height: calc(100vh - 52px - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 52px - env(safe-area-inset-bottom, 0px));
+    grid-template-columns: 176px minmax(0, 1fr) 176px;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    column-gap: 12px;
+  }
+  #turn[data-kind='draw'] #work,
+  #turn[data-kind='draw'] .draw,
+  #turn[data-kind='draw'] .bar {
+    display: contents !important;
+  }
+  #turn[data-kind='draw'] .status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #turn[data-kind='draw'] .stage {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    container-type: size;
+    min-height: 0;
+  }
+  #turn[data-kind='draw'] .paper {
+    width: 100%;
+    width: min(100cqw, 160cqh);
+    min-width: 0;
+  }
+  #turn[data-kind='draw'] .draw .side:first-child {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+  #turn[data-kind='draw'] .draw .side:last-child {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+  #turn[data-kind='draw'] .pal {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #turn[data-kind='draw'] .pal button,
+  #turn[data-kind='draw'] .pal label {
+    height: 27px;
+  }
+  #turn[data-kind='draw'] .tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #turn[data-kind='draw'] .tools button {
+    min-height: 36px;
+  }
+  #turn[data-kind='draw'] .brush {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    display: grid;
+    gap: 8px;
+    align-self: end;
+  }
+  #turn[data-kind='draw'] .sizes button {
+    width: auto;
+    flex: 1;
+    min-height: 34px;
+  }
+  #turn[data-kind='draw'] .op {
+    min-height: 40px;
+    padding: 4px 12px;
+  }
+  #turn[data-kind='draw'] .op input {
+    width: 100%;
+  }
+  #turn[data-kind='draw'] .acts {
+    grid-column: 3;
+    grid-row: 3 / 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-self: end;
+  }
+  #turn[data-kind='draw'] .acts .btn {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+    min-height: 44px;
+  }
+  #turn[data-kind='draw'] .mates {
+    grid-column: 2;
+    grid-row: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+  }
+  #turn[data-kind='draw'] .who span {
+    --w: 26px;
+  }
+  #turn[data-kind='draw'] .sizes i {
+    max-width: 22px;
+    max-height: 22px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before {

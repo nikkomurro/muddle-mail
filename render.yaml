@@ -1,0 +1,14 @@
+# Render Blueprint: one free web service built from the Dockerfile.
+# Free services sleep after 15 minutes with no visitors and take about a minute to wake.
+# Rounds live in memory, so sleeping or redeploying ends any game in progress. Fine for testing, not for launch.
+services:
+  - type: web
+    name: muddle-mail
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: LIST_ROUNDS
+        value: 'off'

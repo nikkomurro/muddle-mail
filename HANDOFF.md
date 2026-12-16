@@ -8,7 +8,9 @@ A complete, playable game. Online rounds, six modes, drawing tools, reveal, reac
 
 **Tested:** `npm test` plays a full three-player game through the real server in separate browsers, including a reload mid-drawing, the host leaving, a server restart and hostile input. All six modes were played through in one-device mode. The Docker image builds and serves.
 
-**Not tested:** public hosting over HTTPS, real phones, Safari, Firefox, slow networks, more than three players online, or many rounds at once.
+**Also tested** (`npm run test:devices`): a one-device game on 16 screen sizes, from a 320px iPhone SE to a 1920px desktop, upright and sideways, in Chromium, Firefox and WebKit (Safari's engine). Each screen is checked for sideways scrolling, hidden or covered controls, text boxes that make iPhone zoom, and drawing that moves the page. Also one online round with Firefox on a desktop, an iPhone and an Android tablet in the same game, a palm resting on the paper while drawing, and reconnecting on return to the tab.
+
+**Not tested:** real phones and tablets (the device test uses emulation, and WebKit on Windows is close to Safari but not the same), the share sheet, the on-screen keyboard, Firefox on Android, browsers older than about 2023, public hosting over HTTPS, slow networks, more than three players online, or many rounds at once.
 
 **Not built:** accounts, saved history, moderation, analytics, error reporting, translations, mobile apps.
 
@@ -96,6 +98,14 @@ Also `c` colour, `w` width, `a` opacity. Fill is recalculated on each device, so
 7. **`game.js` is dense.** Short names, shared global state and HTML built from strings. Player text goes through `esc()`. Keep that rule if you keep this approach.
 8. **No unit tests.**
 9. **Accessibility is partial.** Controls are labelled and work by keyboard and reduced motion is respected, but there has been no screen reader or contrast audit.
+
+## Works on every screen
+
+- **Phones held sideways** (under 500px tall, at least 700px wide): colours and brush on the left, paper in the middle, tools and Done on the right. Narrower phones held sideways keep the stacked layout and scroll.
+- **Drawing:** one finger at a time. Once a stylus touches the paper, fingers and palms are ignored.
+- **Phones and tablets** use the share sheet for "Send invite link" and for saving pictures. Desktops copy and download.
+- **Coming back** to the tab or app reconnects at once.
+- **Older browsers:** newer CSS has a plain fallback before it, so the paper still appears without container units.
 
 ## What breaks inside a mobile app
 

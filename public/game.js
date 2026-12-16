@@ -583,9 +583,14 @@
         Math.round(((e.clientY - r.top) / r.height) * H),
       ];
     };
-    let lx, ly;
+    let lx,
+      ly,
+      curId = null,
+      pen = false;
     cv.onpointerdown = (e) => {
-      if (locked || e.button > 0) return;
+      // One finger draws at a time. Once a stylus has touched the paper, fingers and palms are ignored.
+      if (e.pointerType === 'pen') pen = true;
+      if (locked || e.button > 0 || cur || (pen && e.pointerType === 'touch')) return;
       e.preventDefault();
       if (single && ops.length) {
         toast('One line only. Undo it to start again.');
@@ -603,6 +608,7 @@
       } catch {}
       lx = x;
       ly = y;
+      curId = e.pointerId;
       cur =
         brush.t === 'p' || brush.t === 'e'
           ? {
@@ -616,7 +622,7 @@
       show();
     };
     cv.onpointermove = (e) => {
-      if (!cur) return;
+      if (!cur || e.pointerId !== curId) return;
       for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
         const [x, y] = at(q);
         if (cur.k === 'p') {
@@ -642,8 +648,9 @@
       commit(o);
       show();
     };
-    cv.onpointerup = up;
-    cv.onpointercancel = up;
+    cv.onpointerup = cv.onpointercancel = (e) => {
+      if (e.pointerId === curId) up();
+    };
     root.addEventListener('click', (e) => {
       const q = e.target.closest('[data-t],[data-c],[data-w]');
       if (!q) return;
@@ -1242,16 +1249,25 @@
     set(d.m ? { mode: d.m } : d.pace ? { pace: d.pace } : { rounds: +d.n });
   };
 
+  // Touch screens with a share sheet. Desktop browsers that have one too still copy, which people expect there.
+  const sharing = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
   const inviteLink = () => location.origin + location.pathname + '#room-' + S.code.toLowerCase();
   function LobbyView() {
     ground('');
     const host = isHost();
-    app.innerHTML = `<div class="gut"><div class="two"><section><div class="codebox"><div><div class="lab">Round code</div><div class="fat">${esc(S.code)}</div></div><button class="btn blue" id="cp">Copy invite link</button></div><p class="note" style="margin-top:12px">Send the link to your friends, or have them open this site and type the code.</p><ul class="crew"></ul></section><section class="card"><div id="mo"></div><div class="foot">${host ? '<button class="btn big" id="st">Send it off</button>' : '<b>Waiting for the host to start.</b>'}<button class="link" id="lv">Leave round</button></div><p class="note" id="why" style="margin-top:12px"></p></section></div></div>`;
+    app.innerHTML = `<div class="gut"><div class="two"><section><div class="codebox"><div><div class="lab">Round code</div><div class="fat">${esc(S.code)}</div></div><button class="btn blue" id="cp">${sharing() ? 'Send invite link' : 'Copy invite link'}</button></div><p class="note" style="margin-top:12px">Send the link to your friends, or have them open this site and type the code.</p><ul class="crew"></ul></section><section class="card"><div id="mo"></div><div class="foot">${host ? '<button class="btn big" id="st">Send it off</button>' : '<b>Waiting for the host to start.</b>'}<button class="link" id="lv">Leave round</button></div><p class="note" id="why" style="margin-top:12px"></p></section></div></div>`;
     $('#cp').onclick = () => {
       const no = () => toast('Copying is blocked here. The code is ' + S.code + '.');
-      navigator.clipboard
-        ? navigator.clipboard.writeText(inviteLink()).then(() => toast('Link copied.'), no)
-        : no();
+      const copy = () =>
+        navigator.clipboard
+          ? navigator.clipboard.writeText(inviteLink()).then(() => toast('Link copied.'), no)
+          : no();
+      // Phones and tablets get their own share sheet, so the link goes straight into a chat.
+      if (sharing())
+        navigator
+          .share({ title: 'Muddle Mail', text: `Come and play Muddle Mail. The code is ${S.code}.`, url: inviteLink() })
+          .catch((e) => e?.name !== 'AbortError' && copy());
+      else copy();
     };
     $('#lv').onclick = () => exit();
     if (host) {
@@ -1424,7 +1440,7 @@
       peekEnd = 0,
       last = 99;
     ground(kind === 'draw' ? 'draw' : look ? 'guess' : '');
-    app.innerHTML = `<div id="turn" class="gut"><div class="status"><div class="pips"><span>Turn ${o.r + 1} of ${o.total}</span>${Array.from({ length: o.total }, (_, i) => `<i class="${i <= o.r ? 'on' : ''}"></i>`).join('')}</div><div class="ask"></div>${o.dur ? '<div class="dial"><b></b></div>' : '<span style="width:58px"></span>'}</div><div id="work" style="display:grid"></div><div class="bar"></div></div>`;
+    app.innerHTML = `<div id="turn" class="gut" data-kind="${kind}"><div class="status"><div class="pips"><span>Turn ${o.r + 1} of ${o.total}</span>${Array.from({ length: o.total }, (_, i) => `<i class="${i <= o.r ? 'on' : ''}"></i>`).join('')}</div><div class="ask"></div>${o.dur ? '<div class="dial"><b></b></div>' : '<span style="width:58px"></span>'}</div><div id="work" style="display:grid"></div><div class="bar"></div></div>`;
     const ask = $('.ask'),
       work = $('#work'),
       bar = $('.bar'),
@@ -1511,7 +1527,7 @@
         if (look) say('', 'What on earth is this?');
         else if (o.r) say('This is all you get to see', 'What happens next?');
         else say('', '' + (o.mode === 'tale' ? 'Start a story' : 'Write a silly sentence'));
-        work.innerHTML = `<div class="write">${top}<div class="letter"><textarea id="tx" maxlength="140" rows="2" aria-label="Your sentence" placeholder="${esc(look ? 'I think it is...' : o.r ? 'And then...' : fallback())}"></textarea><div class="line">${o.r ? '<span class="note" id="ct"></span>' : '<button class="btn white" id="di">Give me an idea</button>'}${doneB}</div></div></div>`;
+        work.innerHTML = `<div class="write${top ? ' pair' : ''}">${top}<div class="letter"><textarea id="tx" maxlength="140" rows="2" aria-label="Your sentence" placeholder="${esc(look ? 'I think it is...' : o.r ? 'And then...' : fallback())}"></textarea><div class="line">${o.r ? '<span class="note" id="ct"></span>' : '<button class="btn white" id="di">Give me an idea</button>'}${doneB}</div></div></div>`;
         const tx = $('#tx');
         tx.value = typeof draft === 'string' ? draft : '';
         tx.oninput = () => ss.set(dk, tx.value);
@@ -1538,7 +1554,7 @@
               '<div class="over"><h2>It arrived blank</h2><p>Lost in the post. Guess anyway.</p></div>',
             );
         }
-        bar.innerHTML = who() + hostB;
+        bar.innerHTML = `<div class="mates">${who()}${hostB}</div>`;
       } else {
         const back = o.mode === 'flip' && o.r ? await readOps(prev?.ops) : null,
           peek = o.mode === 'copy' && o.r ? await readOps(prev?.ops) : null;
@@ -1557,7 +1573,8 @@
             true,
           );
         work.innerHTML = `<div class="draw"><div class="side"><div class="pal">${COL.map((c) => `<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}<label title="Any colour"><input type="color" aria-label="Pick any colour" value="#ff7a59"></label></div></div><div class="stage"><div class="paper">${back ? '<canvas class="under" width="960" height="600"></canvas>' : ''}<canvas class="view" width="960" height="600"></canvas></div></div><div class="side"><div class="tools">${['p', 'e', 'f', 'l', 'r', 'R', 'o', 'O', 'u', 'y'].map((t) => `<button data-t="${t}" aria-label="${TN[t]}" title="${TN[t]}">${icon(t)}</button>`).join('')}</div></div></div>`;
-        bar.innerHTML = `<div class="sizes">${SIZES.map((w) => `<button data-w="${w}" aria-label="Brush size ${w}"><i style="width:${5 + w * 0.4}px;height:${5 + w * 0.4}px"></i></button>`).join('')}</div><label class="op"><span>Opacity</span><input type="range" min="10" max="100" value="${brush.a * 100}" aria-label="Opacity"></label><button class="btn white" id="cl">Clear</button>${back ? '<button class="btn white" id="tr">Trace last frame</button>' : ''}${doneB}${who()}${hostB}`;
+        // The groups are invisible (display: contents) except on phones held sideways, where they become side columns.
+        bar.innerHTML = `<div class="brush"><div class="sizes">${SIZES.map((w) => `<button data-w="${w}" aria-label="Brush size ${w}"><i style="width:${5 + w * 0.4}px;height:${5 + w * 0.4}px"></i></button>`).join('')}</div><label class="op"><span>Opacity</span><input type="range" min="10" max="100" value="${brush.a * 100}" aria-label="Opacity"></label></div><div class="acts"><button class="btn white" id="cl">Clear</button>${back ? '<button class="btn white" id="tr">Trace last frame</button>' : ''}${doneB}</div><div class="mates">${who()}${hostB}</div>`;
         if (back) paintAll($('.under').getContext('2d', { willReadFrequently: true }), back);
         const ops = Array.isArray(draft) ? await readOps(draft) : [];
         pad = Pad($('#turn'), {
@@ -1917,7 +1934,7 @@
             g.drawImage(f.c, 0, 0, 640, 400);
             return g.getImageData(0, 0, 640, 400).data;
           });
-          blob = new Blob([gif(px, 640, 400, 25)]);
+          blob = new Blob([gif(px, 640, 400, 25)], { type: 'image/gif' });
           nm += '.gif';
         } else {
           blob = await strip(b);

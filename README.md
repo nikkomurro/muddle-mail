@@ -16,10 +16,11 @@ To try an online round alone, open the site in three separate browser windows.
 ## Test it
 
 ```sh
-npm test         # plays a three-player game in Chrome
+npm test               # plays a three-player game in Chrome
+npm run test:devices   # every screen on 16 desktop, phone and tablet sizes, in Chrome, Firefox and Safari's engine
 ```
 
-Set `BROWSER_PATH` to use another Chromium browser.
+Set `BROWSER_PATH` to use another Chromium browser. `test:devices` also needs Playwright's Firefox and WebKit, once: `npx playwright-core install firefox webkit`. Set `SCREENSHOTS=some/folder` to save a picture of every screen on every device, or `DEVICES=ipad,pixel` to check only some.
 
 ## Put it online
 

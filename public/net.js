@@ -37,24 +37,39 @@
     });
   }
 
+  let retry = 0;
   function connect() {
-    let url;
+    let url, ws;
+    clearTimeout(retry);
     try {
       url = new URL('ws', location.href);
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
       url.hash = url.search = '';
-      socket = new WebSocket(url);
+      socket = ws = new WebSocket(url);
     } catch {
       return settle(false);
     }
-    socket.onmessage = (e) => receive(JSON.parse(e.data));
-    socket.onclose = () => {
+    ws.onmessage = (e) => ws === socket && receive(JSON.parse(e.data));
+    ws.onclose = () => {
+      if (ws !== socket) return; // an older socket closing after a newer one took over
       online = false;
       failures++;
       if (!everOnline && failures >= 3) settle(false);
-      setTimeout(connect, Math.min(8000, 400 * 2 ** Math.min(failures, 5)) * (0.7 + Math.random() * 0.6));
+      retry = setTimeout(connect, Math.min(8000, 400 * 2 ** Math.min(failures, 5)) * (0.7 + Math.random() * 0.6));
     };
   }
+
+  // Phones drop connections while another app is open. When the player comes back,
+  // reconnect at once instead of waiting out the retry delay.
+  const wake = () => {
+    if (document.visibilityState === 'hidden' || !socket || socket.readyState <= 1) return;
+    online = false;
+    failures = 0;
+    connect();
+  };
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('pageshow', wake);
+  addEventListener('online', wake);
 
   function receive(m) {
     if (m.t === 'hello') {
@@ -140,6 +155,19 @@
 
   const downloads = {
     async save({ filename, data }) {
+      // On phones and tablets the share sheet can save to Photos or send to a chat.
+      // A download link there often opens a preview page instead.
+      if (navigator.canShare && matchMedia('(pointer: coarse)').matches) {
+        const file = new File([data], filename, { type: data.type || 'image/png' });
+        if (navigator.canShare({ files: [file] }))
+          try {
+            await navigator.share({ files: [file] });
+            return;
+          } catch (e) {
+            if (e?.name === 'AbortError') throw { code: 'declined' };
+            // Otherwise (often too long since the tap), fall back to a download.
+          }
+      }
       const link = document.createElement('a');
       link.href = URL.createObjectURL(data);
       link.download = filename;
