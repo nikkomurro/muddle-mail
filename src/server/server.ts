@@ -1,26 +1,36 @@
-// Muddle Mail server: serves the files in /public and keeps live rounds in memory.
+// Muddle Mail server: sends the built game from dist/ and keeps live rounds in memory.
 // Run ONE instance. Rounds live in this process, so a restart ends any game in progress.
+// Node runs this file as it is (Node 22.18 or newer strips the types), so there is no server build step.
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { WebSocketServer } from 'ws';
+import { access, readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { CODE_LENGTH, MAX_DOC_BYTES } from '../shared/limits.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 // Set LIST_ROUNDS=on to show every open round on the home page. Leave it off on a public site.
 const LIST_ROUNDS = process.env.LIST_ROUNDS === 'on';
 const ROOM_IDLE_MS = (Number(process.env.ROOM_IDLE_HOURS) || 6) * 3600_000;
 const MAX_BYTES = (Number(process.env.MAX_MEMORY_MB) || 200) * 1024 * 1024;
-const MAX_DOC_BYTES = 300_000;
 const MAX_DOCS_PER_ROOM = 2000;
 
-/* ---------- static files ---------- */
+/* ---------- static files: whatever `npm run build` put in dist/ ---------- */
 
-const FILES = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/index.html': ['index.html', 'text/html; charset=utf-8'],
-  '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  '/net.js': ['net.js', 'text/javascript; charset=utf-8'],
-  '/game.js': ['game.js', 'text/javascript; charset=utf-8'],
+const DIST = new URL('../../dist/', import.meta.url);
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
 };
+// Letters, digits, dots, dashes and underscores in each part of the path, and never "..".
+const SAFE_PATH = /^(\/[\w-][\w.-]*)+$/;
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -33,59 +43,83 @@ const CSP = [
 ].join('; ');
 
 const server = http.createServer(async (req, res) => {
-  const path = req.url.split('?')[0];
+  const path = (req.url ?? '/').split('?')[0];
   if (path === '/healthz') return res.writeHead(200).end('ok');
-  const file = FILES[path];
-  if (!file || !['GET', 'HEAD'].includes(req.method)) return res.writeHead(404).end('Not found');
+  const file = path === '/' ? '/index.html' : path;
+  const type = TYPES[extname(file)];
+  if (!type || !SAFE_PATH.test(file) || !['GET', 'HEAD'].includes(req.method ?? ''))
+    return res.writeHead(404).end('Not found');
+  let body: Buffer;
   try {
-    const body = await readFile(new URL('./public/' + file[0], import.meta.url));
-    res.writeHead(200, {
-      'Content-Type': file[1],
-      'Content-Length': body.length,
-      'Cache-Control': 'no-cache',
-      'Content-Security-Policy': CSP,
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-    });
-    res.end(req.method === 'HEAD' ? undefined : body);
-  } catch {
-    res.writeHead(500).end('Could not read file');
+    body = await readFile(new URL('.' + file, DIST));
+  } catch (e) {
+    const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
+    if (missing && file === '/index.html') console.warn('No built game in dist/. Run "npm run build" first.');
+    return res.writeHead(missing ? 404 : 500).end(missing ? 'Not found' : 'Could not read file');
   }
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': body.length,
+    // Built files have a fingerprint in their name, so they can be kept for good. The page itself is always checked.
+    'Cache-Control': file.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Content-Security-Policy': CSP,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
 });
 
 /* ---------- store: rooms/CODE and rooms/CODE/{players,turns,pages}/ID ---------- */
 
-const DOC = /^rooms\/([A-Z]{4})(?:\/(?:players|turns|pages)\/[\w-]{1,60})?$/;
-const COLLECTION = /^rooms(?:\/([A-Z]{4})\/(?:players|turns|pages))?$/;
-const store = new Map(); // collection path -> Map(id -> { data, size })
-const touched = new Map(); // room code -> last activity
+// Documents arrive from browsers as untrusted JSON, so their fields can be anything.
+type Data = Record<string, any>;
+type Doc = { data: Data; size: number };
+type Where = [string, string, unknown][];
+type Sub = { doc: boolean; path: string; where: Where };
+type Presence = { in?: string | null; pid?: string | null };
+type Client = {
+  ws: WebSocket;
+  peer: string;
+  presence: Presence;
+  subs: Map<number, Sub>;
+  alive: boolean;
+  budget: number;
+  at: number;
+};
+
+const CODE = `[A-Z]{${CODE_LENGTH}}`;
+const DOC = new RegExp(`^rooms\\/(${CODE})(?:\\/(?:players|turns|pages)\\/[\\w-]{1,60})?$`);
+const COLLECTION = new RegExp(`^rooms(?:\\/(${CODE})\\/(?:players|turns|pages))?$`);
+const ROOM_PATH_LENGTH = 'rooms/'.length + CODE_LENGTH;
+const store = new Map<string, Map<string, Doc>>(); // collection path -> Map(id -> { data, size })
+const touched = new Map<string, number>(); // room code -> last activity
 let bytes = 0;
 
-const split = (path) => {
+const split = (path: string): [string, string] => {
   const at = path.lastIndexOf('/');
   return [path.slice(0, at), path.slice(at + 1)];
 };
-const read = (path) => {
+const read = (path: string) => {
   const [col, id] = split(path);
   return store.get(col)?.get(id);
 };
-const docView = (path) => {
+const docView = (path: string) => {
   const doc = read(path);
   return { id: split(path)[1], exists: !!doc, data: doc?.data };
 };
-const matches = (data, where) =>
+const matches = (data: Data, where: Where) =>
   where.every(([field, op, value]) =>
-    op === '==' ? data[field] === value : op === '<' ? data[field] < value : false,
+    op === '==' ? data[field] === value : op === '<' ? data[field] < (value as any) : false,
   );
-const listView = (col, where) =>
+const listView = (col: string, where: Where) =>
   [...(store.get(col) ?? [])]
     .filter(([, doc]) => matches(doc.data, where))
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([id, doc]) => ({ id, exists: true, data: doc.data }));
 
-const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isObject = (v: unknown): v is Data => v !== null && typeof v === 'object' && !Array.isArray(v);
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
-function merge(into, from) {
+function merge(into: Data, from: Data): Data {
   const out = { ...into };
   for (const key of Object.keys(from)) {
     if (UNSAFE.has(key)) continue;
@@ -94,28 +128,28 @@ function merge(into, from) {
   return out;
 }
 
-function put(path, data) {
+function put(path: string, data: Data) {
   const size = Buffer.byteLength(JSON.stringify(data));
   if (size > MAX_DOC_BYTES) throw 'invalid_argument';
   const [col, id] = split(path);
-  const docs = store.get(col) ?? new Map();
+  const docs = store.get(col) ?? new Map<string, Doc>();
   const before = docs.get(id)?.size ?? 0;
   if (bytes - before + size > MAX_BYTES) throw 'quota_exceeded';
   if (!before && docs.size >= MAX_DOCS_PER_ROOM) throw 'quota_exceeded';
   docs.set(id, { data, size });
   store.set(col, docs);
   bytes += size - before;
-  touched.set(DOC.exec(path)[1], Date.now());
+  touched.set(DOC.exec(path)![1], Date.now());
   changed(path);
 }
 
-function remove(path) {
+function remove(path: string) {
   const [col, id] = split(path);
   const doc = read(path);
   if (!doc) return;
-  store.get(col).delete(id);
+  store.get(col)!.delete(id);
   bytes -= doc.size;
-  if (!store.get(col).size) store.delete(col);
+  if (!store.get(col)!.size) store.delete(col);
   changed(path);
   if (col === 'rooms') {
     for (const sub of ['players', 'turns', 'pages'])
@@ -131,21 +165,21 @@ setInterval(() => {
 /* ---------- sockets ---------- */
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_DOC_BYTES + 2000 });
-const clients = new Set();
+const clients = new Set<Client>();
 let nextPeer = 1;
 
 server.on('upgrade', (req, socket, head) => {
-  if (!req.url.split('?')[0].endsWith('/ws')) return socket.destroy();
+  if (!(req.url ?? '').split('?')[0].endsWith('/ws')) return socket.destroy();
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws));
 });
 
-const send = (client, message) => {
+const send = (client: Client, message: unknown) => {
   if (client.ws.readyState === 1) client.ws.send(JSON.stringify(message));
 };
-const snapshot = (client, sid, sub) =>
+const snapshot = (client: Client, sid: number, sub: Sub) =>
   send(client, { t: 'snap', sid, v: sub.doc ? docView(sub.path) : listView(sub.path, sub.where) });
 
-function changed(path) {
+function changed(path: string) {
   const [col] = split(path);
   for (const client of clients)
     for (const [sid, sub] of client.subs)
@@ -170,16 +204,17 @@ function peersChanged() {
   }, 60);
 }
 
-const cleanWhere = (where) => {
+const cleanWhere = (where: unknown): Where => {
   if (!Array.isArray(where) || where.length > 4) throw 'invalid_argument';
   return where.map((w) => {
     if (!Array.isArray(w) || w.length !== 3) throw 'invalid_argument';
-    return w;
+    return w as Where[number];
   });
 };
-const listAllowed = (path) => path !== 'rooms' || LIST_ROUNDS;
+const listAllowed = (path: string) => path !== 'rooms' || LIST_ROUNDS;
 
-function handle(client, m) {
+// m is a message from a browser, so every field is checked before use.
+function handle(client: Client, m: Data) {
   const needDoc = () => {
     if (typeof m.path !== 'string' || !DOC.test(m.path)) throw 'invalid_argument';
   };
@@ -198,12 +233,12 @@ function handle(client, m) {
       needDoc();
       if (!isObject(m.data)) throw 'invalid_argument';
       // Anything under a round needs that round to exist, so closed rounds cannot fill up again.
-      if (m.path.length > 10 && !read(m.path.slice(0, 10))) throw 'invalid_argument';
+      if (m.path.length > ROOM_PATH_LENGTH && !read(m.path.slice(0, ROOM_PATH_LENGTH))) throw 'invalid_argument';
       return void put(m.path, merge({}, m.data));
     case 'update':
       needDoc();
       if (!isObject(m.data) || !read(m.path)) throw 'invalid_argument';
-      return void put(m.path, merge(read(m.path).data, m.data));
+      return void put(m.path, merge(read(m.path)!.data, m.data));
     case 'delete':
       needDoc();
       return void remove(m.path);
@@ -211,7 +246,7 @@ function handle(client, m) {
       if (client.subs.size >= 32 || typeof m.sid !== 'number') throw 'resource_exhausted';
       if (m.doc) needDoc();
       else needCollection();
-      const sub = { doc: !!m.doc, path: m.path, where: m.doc ? [] : cleanWhere(m.where) };
+      const sub: Sub = { doc: !!m.doc, path: m.path, where: m.doc ? [] : cleanWhere(m.where) };
       client.subs.set(m.sid, sub);
       return void snapshot(client, m.sid, sub);
     }
@@ -220,7 +255,7 @@ function handle(client, m) {
     case 'presence': {
       const { in: room, pid } = m.data ?? {};
       client.presence = {
-        in: typeof room === 'string' ? room.slice(0, 4) : null,
+        in: typeof room === 'string' ? room.slice(0, CODE_LENGTH) : null,
         pid: typeof pid === 'string' ? pid.slice(0, 40) : null,
       };
       return void peersChanged();
@@ -239,8 +274,8 @@ function handle(client, m) {
   }
 }
 
-wss.on('connection', (ws) => {
-  const client = {
+wss.on('connection', (ws: WebSocket) => {
+  const client: Client = {
     ws,
     peer: 'p' + nextPeer++,
     presence: {},
@@ -260,9 +295,9 @@ wss.on('connection', (ws) => {
     peersChanged();
   });
   ws.on('message', (raw) => {
-    let m;
+    let m: unknown;
     try {
-      m = JSON.parse(raw);
+      m = JSON.parse(String(raw));
     } catch {
       return;
     }
@@ -292,7 +327,7 @@ setInterval(() => {
   }
 }, 15_000).unref();
 
-for (const signal of ['SIGINT', 'SIGTERM'])
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.on(signal, () => {
     for (const client of clients) client.ws.close(1001);
     server.close(() => process.exit(0));
@@ -300,3 +335,6 @@ for (const signal of ['SIGINT', 'SIGTERM'])
   });
 
 server.listen(PORT, () => console.log(`Muddle Mail is running on http://localhost:${PORT}`));
+access(new URL('index.html', DIST)).catch(() =>
+  console.warn('The game has not been built, so the site shows "Not found". Run "npm run build", then start again.'),
+);

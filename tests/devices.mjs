@@ -5,6 +5,7 @@
 // Set SCREENSHOTS=some/folder to save a picture of every screen on every device.
 // Set SITE=https://your-address/ to check a hosted copy instead of starting a local server.
 // The server-restart check is then skipped, since it needs to stop the server.
+// Set NO_WEB_FONTS=1 to block the Google fonts, as a slow or filtered network might. Every screen should still fit.
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -39,7 +40,7 @@ const DEVICES = [
 /* ---------- server and browsers ---------- */
 
 async function boot() {
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['src/server/server.ts'], {
     cwd: new URL('..', import.meta.url),
     env: { ...process.env, PORT, LIST_ROUNDS: 'off' },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -70,6 +71,7 @@ async function open(device, url) {
   // Firefox does not support phone emulation, and every desktop profile here is mouse only.
   const { defaultBrowserType, ...ctx } = device.ctx;
   const context = await browser.newContext(ctx);
+  if (process.env.NO_WEB_FONTS) await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const page = await context.newPage();
   page.device = device;
   page.touch = !!ctx.hasTouch;

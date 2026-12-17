@@ -1,0 +1,11 @@
+{
+  // The game in the browser, bundled by Vite.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom"],
+    "types": ["vite/client"]
+  },
+  "include": ["./**/*.ts"]
+}

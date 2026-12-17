@@ -6,9 +6,11 @@ State of the project as of 17 December 2026. The code is the authority if this d
 
 A complete, playable game. Online rounds, six modes, drawing tools, reveal, reactions, picture and GIF export, one-device play, and layouts for phone, tablet and laptop. On 17 December 2026 the look and wording were redone so the game is its own: see [Look and voice](#look-and-voice).
 
-**Tested:** `npm test` plays a full three-player game through the real server in separate browsers, including a reload mid-drawing, the host leaving, a server restart and hostile input. All six modes were played through in one-device mode. The Docker image builds and serves.
+Also on 17 December 2026 (phase 1 of `PROMPT.md`) the code moved to TypeScript, built by Vite, and the one 2,200-line `game.js` was split into modules. The rules shared by browser and server sit in `src/shared` with unit tests. Gameplay and look did not change: the old and new code were compared declaration by declaration, and the mode test below passes on both.
 
-**Also tested** (`npm run test:devices`): a one-device game on 16 screen sizes, from a 320px iPhone SE to a 1920px desktop, upright and sideways, in Chromium, Firefox and WebKit (Safari's engine). Each screen is checked for sideways scrolling, hidden or covered controls, text boxes that make iPhone zoom, and drawing that moves the page. Also one online round with Firefox on a desktop, an iPhone and an Android tablet in the same game, a palm resting on the paper while drawing, and reconnecting on return to the tab.
+**Tested:** `npm test` type-checks everything, runs 62 unit tests, plays a full three-player game through the real server in separate browsers (including a reload mid-drawing, the host leaving, a server restart and hostile input), then plays all six modes to the end on one device and saves a picture and a GIF. The Docker image builds, serves, and passes the device test below.
+
+**Also tested** (`npm run test:devices`): a one-device game on 16 screen sizes, from a 320px iPhone SE to a 1920px desktop, upright and sideways, in Chromium, Firefox and WebKit (Safari's engine). Each screen is checked for sideways scrolling, hidden or covered controls, text boxes that make iPhone zoom, and drawing that moves the page. Also one online round with Firefox on a desktop, an iPhone and an Android tablet in the same game, a palm resting on the paper while drawing, and reconnecting on return to the tab. It passes with the Google fonts loaded and with them blocked (`NO_WEB_FONTS=1`).
 
 **Not tested:** real phones and tablets (the device test uses emulation, and WebKit on Windows is close to Safari but not the same), the share sheet, the on-screen keyboard, Firefox on Android, browsers older than about 2023, public hosting over HTTPS, slow networks, more than three players online, or many rounds at once.
 
@@ -18,17 +20,31 @@ A complete, playable game. Online rounds, six modes, drawing tools, reveal, reac
 
 | Path | What it is |
 | --- | --- |
-| `server.js` | Serves the site, holds live rounds in memory, relays presence. One dependency: `ws` |
-| `public/index.html` | Page shell and dialogs |
-| `public/style.css` | All styling, with colours at the top |
-| `public/net.js` | Connection to the server, as `window.muddleNet` |
-| `public/game.js` | Everything else, in one file of about 2,200 lines |
-| `tests/e2e.mjs` | The automated playthrough |
+| `index.html` | Page shell and dialogs. Vite builds it, with everything in `src/client`, into `dist/` |
+| `src/shared/rules.ts` | The rules: modes, timers, turns per envelope, who holds which envelope, spare prompts, new host |
+| `src/shared/types.ts` | The shapes of rooms, players, turns, pages and drawing operations |
+| `src/shared/words.ts`, `limits.ts`, `ops.ts`, `util.ts` | Prompts and names; sizes both sides agree on; reading and saving drawings; small helpers |
+| `src/server/server.ts` | Sends `dist/`, holds live rounds in memory, relays presence. One dependency: `ws`. Node runs it as it is |
+| `src/client/main.ts` | Starts the game: header buttons, connecting, round links, the clock |
+| `src/client/state.ts` | What the browser knows (`S`), and saving to the server |
+| `src/client/online.ts` | Making and joining rounds, saving turns, moving the game on, choosing a new host |
+| `src/client/net.ts` | Connection to the server, also as `window.muddleNet` for tests |
+| `src/client/render.ts` | Picks the screen for the current state |
+| `src/client/screens/` | Home, game picker, lobby, one-device play, turn, waiting, reveal |
+| `src/client/draw/` | Drawing engine (`engine.ts`), drawing tools (`pad.ts`), GIF maker (`gif.ts`) |
+| `src/client/style.css` | All styling, with colours at the top |
+| `src/**/*.test.ts` | Unit tests, run with Vitest |
+| `tests/e2e.mjs` | The automated three-player playthrough |
+| `tests/modes.mjs` | Every mode played to the end on one device |
+| `tests/devices.mjs` | Every screen on 16 devices in three browser engines |
+| `scripts/dev.ts` | `npm run dev` |
 | `docs/screenshots` | Every main screen. The odd `<img ...>` text is the test checking that player text cannot inject code |
 | `docs/identity/directions.html` | The three looks the owner chose from (A was chosen) and the planned play changes. Open it in a browser |
 | `claude-artifact/index.html` | The earlier single-file version. Online play in it works only when published as a Claude artifact with the `db`, `room`, `user`, `downloads` and `ui` capabilities. Reference only |
 
 `npm test` uses installed Chrome. To use another Chromium browser set `BROWSER_PATH`. Set `SCREENSHOTS=docs/screenshots` to refresh the images.
+
+Commands: `npm run dev` while working; `npm run build` then `npm start` to run it as hosted; `npm run typecheck`, `npm run test:unit`, `npm test`, `npm run test:devices`.
 
 ## How a game works
 
@@ -63,7 +79,7 @@ Base times in seconds: first sentence 60, guess 45, drawing 100, one-line drawin
 
 ## Data
 
-Documents on the server, all in memory:
+Documents on the server, all in memory. Their shapes are written down in `src/shared/types.ts`:
 
 - `rooms/CODE`: `host, hostName, status (lobby|play|reveal), mode, pace, rounds, made, at, gid, order[], who{}, round, total, rev{b,s}`
 - `rooms/CODE/players/PID`: `name, av, at`
@@ -96,15 +112,18 @@ Also `c` colour, `w` width, `a` opacity. Fill is recalculated on each device, so
 4. **Removing a player does not stick.** They can rejoin with the code.
 5. **No moderation, filtering or reporting.**
 6. **Round codes are short.** There are about 130,000. Messages are limited per connection, but nothing limits connections per address.
-7. **`game.js` is dense.** Short names, shared global state and HTML built from strings. Player text goes through `esc()`. Keep that rule if you keep this approach.
-8. **No unit tests.**
+7. **The browser code is still dense.** It is split into modules now, but keeps the original short names, one shared state object (`S`), and screens built as HTML strings. Player text goes through `esc()`. Keep that rule if you keep this approach.
+8. **Unit tests cover the shared rules, the drawing format, fill, the GIF maker, escaping and stamps.** Screens are covered only by the browser tests.
 9. **Accessibility is partial.** Controls are labelled and work by keyboard and reduced motion is respected, but there has been no screen reader or contrast audit.
+10. **Types are a promise, not a check.** Data from other browsers is assumed to have the shape in `types.ts`; nothing checks it on arrival. The code copes with missing fields in the places it always did, but the server should check data once it owns the game.
+11. **Fonts come from Google.** Until they load, or if a network blocks them, a stand-in font is used. Every screen still fits (tested), but titles look different. Loading them also tells Google each player's network address. Bundling the fonts with the game fixes both.
 
 ## Works on every screen
 
 - **Phones held sideways** (under 500px tall, at least 700px wide): colours and brush on the left, paper in the middle, tools and "Send it on" on the right. Narrower phones held sideways keep the stacked layout and scroll.
 - **Opening envelopes on a phone held sideways** (under 500px tall, any width): the pages get the full height on the left; the envelopes, reactions and buttons stand in a column on the right.
 - **Phones held upright** (600px wide or less): the drawing prompt gets a line of its own under the turn count and the timer, so long prompts do not push the paper down.
+- **The narrowest phones** (370px wide or less): if the display font has not loaded, a button label wraps onto two lines instead of running off the screen. With the font loaded every label fits on one line.
 - **Drawing:** one finger at a time. Once a stylus touches the paper, fingers and palms are ignored.
 - **Phones and tablets** use the share sheet for "Send invite link" and for saving pictures. Desktops copy and download.
 - **Coming back** to the tab or app reconnects at once.
@@ -114,8 +133,8 @@ Also `c` colour, `w` width, `a` opacity. Fill is recalculated on each device, so
 
 These assume Capacitor, where the game's files are served from the device. Its documentation gives the default origin as `capacitor://localhost` on iPhone and a `localhost` address on Android.
 
-1. **Server address.** `net.js` connects to whatever site the page came from, which on a phone is the phone itself. It needs a configured server URL.
-2. **Invite links.** `inviteLink()` uses `location.origin`, so shared links would point at the phone. Use the public site's address, plus universal links (iPhone) and app links (Android) so links open the app.
+1. **Server address.** `src/client/net.ts` connects to whatever site the page came from, which on a phone is the phone itself. It needs a configured server URL.
+2. **Invite links.** `inviteLink()` in `src/client/screens/lobby.ts` uses `location.origin`, so shared links would point at the phone. Use the public site's address, plus universal links (iPhone) and app links (Android) so links open the app.
 3. **Saving pictures.** It uses a browser download link, which app web views generally do not support. Use native file and share plugins.
 4. **Staying in your seat.** Player ID, current round and unfinished drawing are in `sessionStorage`, which is lost when the app closes. Move them to persistent storage.
 5. **Backgrounding.** Phones suspend connections when someone switches apps, and after 15 seconds that player counts as done. Decide on a fair grace period and reconnect on return.
@@ -140,7 +159,9 @@ Read the live versions, because they change.
 - **Open rounds are hidden by default,** so strangers cannot wander into a public site's games. `LIST_ROUNDS=on` shows them.
 - **No scores.** The reveal is the reward.
 - **The desk shows the job:** cream paper to write and to describe, a manila desk to draw and to open envelopes.
-- **Plain JavaScript** was right for a single-file prototype. It is not a commitment.
+- **TypeScript, with Vite for the browser** (phase 1). The server has no build step: Node 22.18 and later strip the types and run it as it is, so server files use only TypeScript that can be stripped (no enums, no parameter properties) and import with `.ts` endings. TypeScript 7 only checks; it writes no files.
+- **The stylesheet is not minified,** because the minifier dropped fallbacks such as `height: 100vh` before `height: 100dvh`, which older phones need (`vite.config.ts`).
+- **`npm start` does not build.** Some hosts remove the build tools after building, so a start command that builds would fail there.
 
 ## Look and voice
 
@@ -169,4 +190,4 @@ Chosen on 17 December 2026 so the game looks like nothing else. The mock-ups the
 
 ## Suggested direction
 
-Capacitor around the existing web code, because the drawing engine and screens already work at phone size. One TypeScript codebase with rules shared between browser and server. A server that owns the game state, with Redis or Postgres behind it once deploys must not interrupt play. This is a recommendation, not a decision the owner has made.
+Capacitor around the existing web code, because the drawing engine and screens already work at phone size. The shared TypeScript rules are in place (phase 1); next, a server that owns the game state, using them, with Redis or Postgres behind it once deploys must not interrupt play. This is a recommendation, not a decision the owner has made.

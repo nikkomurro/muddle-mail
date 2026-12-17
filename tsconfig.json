@@ -1,0 +1,11 @@
+{
+  // Build and development scripts. The game itself is checked by the tsconfig.json in each folder under src/.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023"],
+    "types": ["node"]
+  },
+  "include": ["vite.config.ts", "scripts/**/*.ts"]
+}

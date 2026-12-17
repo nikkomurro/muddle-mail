@@ -1573,6 +1573,12 @@ dialog ol {
   .pal label {
     height: 36px;
   }
+  /* Labels fit on one line in the display font. Until it loads, or if it never does, the stand-in is wider:
+     wrap rather than spill off the screen. */
+  .btn {
+    white-space: normal;
+    text-wrap: balance;
+  }
 }
 
 /* Phones held sideways: little height, plenty of width. */

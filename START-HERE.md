@@ -13,7 +13,7 @@ Claude Code, Codex, Cursor or similar. It can run the game and its test, which m
 
 ## Option B: a chat website
 
-1. Upload `HANDOFF.md`, `server.js`, `package.json`, `tests/e2e.mjs` and the four files in `public/`.
+1. Upload `HANDOFF.md`, `package.json`, `index.html`, the `src` folder and `tests/e2e.mjs`.
 2. Paste the prompt from `PROMPT.md`.
 3. You will have to copy code back and forth and run it yourself, so use Option A if you can.
 

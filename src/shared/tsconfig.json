@@ -1,0 +1,11 @@
+{
+  // Rules and formats used by both the browser and the server: no page, no Node.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023"],
+    "types": []
+  },
+  "include": ["./**/*.ts"]
+}

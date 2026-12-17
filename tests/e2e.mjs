@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = [];
 
 async function boot() {
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['src/server/server.ts'], {
     cwd: new URL('..', import.meta.url),
     env: { ...process.env, PORT, LIST_ROUNDS: 'off' },
     stdio: ['ignore', 'pipe', 'inherit'],

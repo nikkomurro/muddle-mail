@@ -1,0 +1,18 @@
+{
+  // Settings every part shares. Nothing is compiled to files: Vite builds the browser code,
+  // and Node runs the server code as it is, so tsc only checks.
+  "compilerOptions": {
+    "target": "es2022",
+    "strict": true,
+    "noEmit": true,
+    "rootDir": ".",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true
+  }
+}

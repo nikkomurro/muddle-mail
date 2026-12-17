@@ -4,20 +4,28 @@
   "private": true,
   "description": "A multiplayer write, draw and guess party game",
   "type": "module",
-  "main": "server.js",
+  "main": "src/server/server.ts",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node tests/e2e.mjs",
-    "test:devices": "node tests/devices.mjs"
+    "start": "node src/server/server.ts",
+    "dev": "node scripts/dev.ts",
+    "build": "vite build",
+    "typecheck": "tsc -p src/shared && tsc -p src/client && tsc -p src/server && tsc -p .",
+    "test": "npm run typecheck && vitest run && npm run build && node tests/e2e.mjs && node tests/modes.mjs",
+    "test:unit": "vitest run",
+    "test:devices": "npm run build && node tests/devices.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.18"
   },
   "dependencies": {
     "ws": "^8.23.2"
   },
   "devDependencies": {
-    "playwright-core": "^1.66.0"
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

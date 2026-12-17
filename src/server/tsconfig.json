@@ -1,0 +1,11 @@
+{
+  // The server, run by Node as it is.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"]
+}

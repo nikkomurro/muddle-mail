@@ -1,37 +1,41 @@
 # Muddle Mail
 
-A multiplayer write, draw and guess party game. Plain HTML, CSS and JavaScript in the browser, with a small Node server for online rounds. The only dependency is [`ws`](https://github.com/websockets/ws).
+A multiplayer write, draw and guess party game, written in TypeScript. [Vite](https://vite.dev) builds the browser game; a small Node server runs online rounds. The server's only dependency is [`ws`](https://github.com/websockets/ws).
 
 ## Run it
 
-Needs Node 18 or newer.
+Needs Node 22.18 or newer, which runs the server's TypeScript as it is.
 
 ```sh
 npm install
+npm run build    # builds the browser game into dist/
 npm start        # http://localhost:3000
 ```
+
+While changing the code, `npm run dev` instead: the page reloads when the browser code changes, and the server restarts when its code changes, which ends any round in progress.
 
 To try an online round alone, open the site in three separate browser windows.
 
 ## Test it
 
 ```sh
-npm test               # plays a three-player game in Chrome
+npm test               # type checks, unit tests, a three-player game, and every mode on one device, in Chrome
+npm run test:unit      # only the unit tests: rules, drawing format, fill, GIF, escaping
 npm run test:devices   # every screen on 16 desktop, phone and tablet sizes, in Chrome, Firefox and Safari's engine
 ```
 
-Set `BROWSER_PATH` to use another Chromium browser. `test:devices` also needs Playwright's Firefox and WebKit, once: `npx playwright-core install firefox webkit`. Set `SCREENSHOTS=some/folder` to save a picture of every screen on every device, or `DEVICES=ipad,pixel` to check only some.
+Set `BROWSER_PATH` to use another Chromium browser. `test:devices` also needs Playwright's Firefox and WebKit, once: `npx playwright-core install firefox webkit`. Set `SCREENSHOTS=some/folder` to save a picture of every screen on every device, `DEVICES=ipad,pixel` to check only some, `NO_WEB_FONTS=1` to check that every screen still fits when the Google fonts do not load, or `SITE=https://your-address/` to check a hosted copy.
 
 ## Put it online
 
 Online rounds need a host that keeps a Node process running and allows WebSockets: a VPS, Render, Railway, Fly.io or anything that runs Docker.
 
-- Build command `npm install`, start command `npm start`. The server listens on `PORT`.
+- Build command `npm install && npm run build`, start command `npm start`. The server listens on `PORT`.
 - Health check path: `/healthz`.
 - **Run exactly one instance.** Rounds live in that process's memory, so two instances would not see each other's players. A restart or redeploy ends games in progress.
 - Use HTTPS. The "Copy invite link" button needs it.
 
-With Docker:
+With Docker, which is how Render runs it (`render.yaml`). The image builds the game itself:
 
 ```sh
 docker build -t muddle-mail .
@@ -51,7 +55,7 @@ location / {
 }
 ```
 
-On static hosting (GitHub Pages, Netlify, S3) you can upload just the `public` folder. Only "Play on this device" works there.
+On static hosting (GitHub Pages, Netlify, S3) you can upload the `dist` folder after `npm run build`. Only "Play on this device" works there.
 
 ## Settings
 
@@ -66,11 +70,15 @@ On static hosting (GitHub Pages, Netlify, S3) you can upload just the `public` f
 
 | File | What is in it |
 | --- | --- |
-| `server.js` | Static files, live rounds, presence, limits |
-| `public/index.html` | Page shell and dialogs |
-| `public/style.css` | All styling. Colours are at the top |
-| `public/game.js` | The game: prompts (`IDEAS`, `TALES`), modes (`MODES`), timers (`secs`), stamps, drawing tools, screens |
-| `public/net.js` | Browser side of `server.js`: live data, reconnecting, file saving |
+| `index.html` | Page shell and dialogs |
+| `src/shared/` | Used by both browser and server: the rules (`rules.ts`: modes, timers, turn order), prompts and names (`words.ts`), data shapes (`types.ts`), limits and the drawing format |
+| `src/server/server.ts` | Sends the built game, holds live rounds, presence, limits |
+| `src/client/main.ts` | Starts the game in the browser |
+| `src/client/screens/` | One file per screen: home, lobby, one-device play, turn, waiting, reveal |
+| `src/client/draw/` | Drawing engine, drawing tools, GIF maker |
+| `src/client/online.ts`, `state.ts`, `net.ts` | Online rounds, what the browser knows, and the connection to the server |
+| `src/client/style.css` | All styling. Colours are at the top |
+| `tests/` | Browser tests. Unit tests sit next to the code they test, as `*.test.ts` |
 
 ## Good to know
 
