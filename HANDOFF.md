@@ -1,10 +1,10 @@
 # Muddle Mail handoff
 
-State of the project as of 16 December 2026. The code is the authority if this document and the code disagree.
+State of the project as of 17 December 2026. The code is the authority if this document and the code disagree.
 
 ## Where things stand
 
-A complete, playable game. Online rounds, six modes, drawing tools, reveal, reactions, picture and GIF export, one-device play, and layouts for phone, tablet and laptop.
+A complete, playable game. Online rounds, six modes, drawing tools, reveal, reactions, picture and GIF export, one-device play, and layouts for phone, tablet and laptop. On 17 December 2026 the look and wording were redone so the game is its own: see [Look and voice](#look-and-voice).
 
 **Tested:** `npm test` plays a full three-player game through the real server in separate browsers, including a reload mid-drawing, the host leaving, a server restart and hostile input. All six modes were played through in one-device mode. The Docker image builds and serves.
 
@@ -25,6 +25,7 @@ A complete, playable game. Online rounds, six modes, drawing tools, reveal, reac
 | `public/game.js` | Everything else, in one file of about 2,200 lines |
 | `tests/e2e.mjs` | The automated playthrough |
 | `docs/screenshots` | Every main screen. The odd `<img ...>` text is the test checking that player text cannot inject code |
+| `docs/identity/directions.html` | The three looks the owner chose from (A was chosen) and the planned play changes. Open it in a browser |
 | `claude-artifact/index.html` | The earlier single-file version. Online play in it works only when published as a Claude artifact with the `db`, `room`, `user`, `downloads` and `ui` capabilities. Reference only |
 
 `npm test` uses installed Chrome. To use another Chromium browser set `BROWSER_PATH`. Set `SCREENSHOTS=docs/screenshots` to refresh the images.
@@ -71,7 +72,7 @@ Documents on the server, all in memory:
 
 `gid` identifies one game within a round. `rev` is the reveal position: envelope `b`, pages shown `s`.
 
-**Characters** are five small numbers, `{b, c, e, m, h}` for body, colour, eyes, mouth and hat, drawn as SVG by `stamp()`.
+**Stamps** are five small numbers, `{b, c, e, m, h}`, kept from the first version's characters so older data still loads. The current look uses `c`, the ink (0 to 7), and `e`, the value printed in the corner (0 to 4). `stamp()` draws them with the player's initial.
 
 **Drawings** are lists of operations on a 960 by 600 canvas, saved as a JSON string. Keep this format, because it makes replay, undo and small files possible.
 
@@ -101,7 +102,9 @@ Also `c` colour, `w` width, `a` opacity. Fill is recalculated on each device, so
 
 ## Works on every screen
 
-- **Phones held sideways** (under 500px tall, at least 700px wide): colours and brush on the left, paper in the middle, tools and Done on the right. Narrower phones held sideways keep the stacked layout and scroll.
+- **Phones held sideways** (under 500px tall, at least 700px wide): colours and brush on the left, paper in the middle, tools and "Send it on" on the right. Narrower phones held sideways keep the stacked layout and scroll.
+- **Opening envelopes on a phone held sideways** (under 500px tall, any width): the pages get the full height on the left; the envelopes, reactions and buttons stand in a column on the right.
+- **Phones held upright** (600px wide or less): the drawing prompt gets a line of its own under the turn count and the timer, so long prompts do not push the paper down.
 - **Drawing:** one finger at a time. Once a stylus touches the paper, fingers and palms are ignored.
 - **Phones and tablets** use the share sheet for "Send invite link" and for saving pictures. Desktops copy and download.
 - **Coming back** to the tab or app reconnects at once.
@@ -132,13 +135,37 @@ Read the live versions, because they change.
 
 ## Decisions so far, and why
 
-- **Original identity.** The post office theme, stamp characters, name and wording were made for this game. Keep it distinct from other drawing games.
+- **Original identity.** The post office theme, stamps, name and wording were made for this game. Keep it distinct from other drawing games. See [Look and voice](#look-and-voice).
 - **No accounts.** Joining should take seconds.
 - **Open rounds are hidden by default,** so strangers cannot wander into a public site's games. `LIST_ROUNDS=on` shows them.
 - **No scores.** The reveal is the reward.
-- **Background colour shows the job:** yellow to write, blue to draw, mint to guess, pink to reveal.
-- **Type:** Bagel Fat One for display, Figtree for text, Gochi Hand for anything a player wrote.
+- **The desk shows the job:** cream paper to write and to describe, a manila desk to draw and to open envelopes.
 - **Plain JavaScript** was right for a single-file prototype. It is not a commitment.
+
+## Look and voice
+
+Chosen on 17 December 2026 so the game looks like nothing else. The mock-ups the owner chose from are in `docs/identity/directions.html`; this is look A, "Rubber stamp".
+
+- **Picture:** paperwork from a slightly absurd post office, laid on a desk. Cream paper, rubber stamps in red, ballpoint blue for anything a player wrote.
+- **Colours** (top of `style.css`): cream paper `#f3ecdc`, stamp red `#c2381e`, carbon blue `#2a3f95`, ink `#1e1b18`.
+- **Type:** Big Shoulders Display for titles and buttons, in capitals. Public Sans for text. Patrick Hand for anything a player wrote, never in capitals. All are free Google Fonts.
+- **Stamps:** each player is a printed stamp in their own ink, with their initial and a value in the corner. Tapping it changes the ink. A stamp is postmarked once its player has posted.
+- **Voice:** a dry, kindly post office. Short plain sentences, at most one small joke per screen, no exclamation marks, no stacked puns. For example "Arrived blank. We regret the loss." Postal words only where they stay clear: envelope, post, send it on, sorting office.
+- **Reveal:** pages come out of the envelope one under another, each with its sender's stamp, below the envelope's route: everyone it passed through, postmarked as their page appears. No chat bubbles.
+
+**Placeholders to replace before a store release**
+
+- The logo (typed as a rubber stamp) and the stamps (initials) need a designer and an illustrator.
+- The example drawings on the home screen should come from a real round.
+- The wording, the example sentences (`IDEAS`, `TALES`) and the default names (`NAMES`) were written with AI help. Steam shows an "AI Generated Content Disclosure" on the store page for AI-made art, sound or text that players see, so rewrite them or disclose them.
+
+**Planned play changes,** once the server owns the game:
+
+- **Rough handling:** pages can arrive with a coffee ring, a torn corner or a censor's black bar. The reveal shows what was sent and what arrived. Hosts can turn it off.
+- **Claim your letter:** before the reveal, everyone tries to spot the last page of the envelope they started.
+- **The stamp of the game:** the favourite page is printed as a postage stamp to save and share.
+- **Misdelivered:** after each envelope, everyone points at the page where it went wrong, and it gets stamped.
+- **Modes:** drop Quick look, Flipbook and Tall tale, which are close to modes in other drawing games. Add Telegram (written turns of a few words, in capitals) and Junk mail (every drawing must include a random object only the drawer knows about).
 
 ## Suggested direction
 

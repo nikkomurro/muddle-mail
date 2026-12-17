@@ -69,7 +69,7 @@ On static hosting (GitHub Pages, Netlify, S3) you can upload just the `public` f
 | `server.js` | Static files, live rounds, presence, limits |
 | `public/index.html` | Page shell and dialogs |
 | `public/style.css` | All styling. Colours are at the top |
-| `public/game.js` | The game: prompts (`IDEAS`, `TALES`), modes (`MODES`), timers (`secs`), characters, drawing tools, screens |
+| `public/game.js` | The game: prompts (`IDEAS`, `TALES`), modes (`MODES`), timers (`secs`), stamps, drawing tools, screens |
 | `public/net.js` | Browser side of `server.js`: live data, reconnecting, file saving |
 
 ## Good to know

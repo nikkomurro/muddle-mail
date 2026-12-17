@@ -123,11 +123,11 @@
   const MODES = {
     classic: {
       n: 'The usual',
-      d: 'Write, draw, guess, repeat. Sentences go in, nonsense comes out.',
+      d: 'Turns swap between writing and drawing. What goes in is not what comes out.',
       min: 3,
     },
-    ghost: { n: 'Vanishing ink', d: 'Your lines disappear as soon as you lift the pen.', min: 3 },
-    one: { n: 'One line', d: 'Every drawing is a single stroke. Lift the pen and it is done.', min: 3 },
+    ghost: { n: 'Vanishing ink', d: 'Your lines disappear as soon as you lift the pen. Draw from memory.', min: 3 },
+    one: { n: 'One line', d: 'Every drawing is a single stroke. Lift the pen and that is it.', min: 3 },
     copy: { n: 'Quick look', d: 'See a drawing for 8 seconds, then redraw it from memory.', min: 2 },
     flip: { n: 'Flipbook', d: 'Each player draws the next frame. It ends as a moving picture.', min: 2 },
     tale: { n: 'Tall tale', d: 'No drawing. Continue a story when you can only see its last line.', min: 2 },
@@ -158,9 +158,11 @@
     return Math.round(base * k) + (m === 'copy' && r ? 8 : 0);
   };
 
-  /* ---------- stamps: postal characters ---------- */
-  const TINT = ['#ff7a59', '#ffcf3f', '#74dcb4', '#6cb8ff', '#c9a2ff', '#ff9dc0', '#9ddb5c', '#ffffff'];
-  const BACK = ['#1d5fd0', '#d92c24', '#241a3d', '#ffc629', '#39a880', '#ffb3c7', '#7a4fd0', '#ff8f3f'];
+  /* ---------- stamps: one per player, in their own ink, with their initial ---------- */
+  // A player's av holds five small numbers. They are all kept, for saved data and older clients,
+  // but this look uses only c (the ink) and e (the value printed in the corner).
+  const INKS = ['#c2381e', '#2a3f95', '#2f6b4f', '#b98a22', '#6b3a6e', '#1f6f78', '#7a4a2a', '#1e1b18'];
+  const VALUE = ['1st', '2nd', '5p', '10c', '\u00bdd'];
   const PERF = (() => {
     let d = 'M0 0';
     const e = (n, h, s) => {
@@ -174,46 +176,13 @@
     e(10, 0, -1);
     return d + 'z';
   })();
-  const BODY = [
-    (c) =>
-      `<path d="M30 92v10M70 92v10" stroke-width="5"/><rect x="16" y="46" width="68" height="48" rx="5" fill="${c}"/><path d="M17 49l33 18 33-18" fill="none"/>`,
-    (c) =>
-      `<path d="M34 96v8M66 96v8" stroke-width="5"/><rect x="20" y="42" width="60" height="55" rx="4" fill="${c}"/><path d="M44 42h12v13l-6-4-6 4z" fill="#fff"/><path d="M20 86h60" fill="none"/>`,
-    (c) =>
-      `<path d="M26 104V56a24 22 0 0 1 48 0v48z" fill="${c}"/><path d="M20 104h60" stroke-width="6"/><path d="M36 52h28" stroke-width="6"/>`,
-    (c) =>
-      `<path d="M42 100v8M56 100v8" stroke="#d92c24" stroke-width="4"/><path d="M50 36c20 0 30 18 30 36s-12 30-30 30-30-12-30-30 10-36 30-36z" fill="${c}"/><path d="M79 66c10 4 12 16 4 26-8-2-12-12-4-26zM21 66c-10 4-12 16-4 26 8-2 12-12 4-26z" fill="${c}"/>`,
-    (c) =>
-      `<path d="M14 102h66c10 0 12-8 8-14H20z" fill="#fff"/><circle cx="50" cy="68" r="31" fill="${c}"/><path d="M50 99a31 31 0 0 0 31-31" fill="none" stroke-width="2.5" stroke-dasharray="1 7"/><path d="M84 88c2-12 0-18 3-26M76 88c0-10-2-14-1-20" fill="none"/>`,
-    (c) =>
-      `<path d="M36 38h28v10c14 4 18 14 18 26v22a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8V74c0-12 4-22 18-26z" fill="${c}"/><rect x="34" y="30" width="32" height="12" rx="4" fill="#241a3d"/>`,
-  ];
-  const EYES = [
-    '<circle cx="40" cy="72" r="4" fill="#241a3d"/><circle cx="60" cy="72" r="4" fill="#241a3d"/>',
-    '<circle cx="39" cy="71" r="8" fill="#fff"/><circle cx="61" cy="71" r="8" fill="#fff"/><circle cx="41" cy="72" r="3" fill="#241a3d"/><circle cx="59" cy="72" r="3" fill="#241a3d"/>',
-    '<path d="M34 73q6-8 12 0M54 73q6-8 12 0" fill="none"/>',
-    '<circle cx="50" cy="70" r="11" fill="#fff"/><circle cx="52" cy="71" r="4.5" fill="#241a3d"/>',
-    '<path d="M30 68h40" /><path d="M32 68h15v5a7 7 0 0 1-15 0zM53 68h15v5a7 7 0 0 1-15 0z" fill="#241a3d"/>',
-  ];
-  const MOUTH = [
-    '<path d="M43 84q7 7 14 0" fill="none"/>',
-    '<path d="M41 83h18q-2 11-9 11t-9-11z" fill="#d92c24"/>',
-    '<circle cx="50" cy="87" r="4" fill="#241a3d"/>',
-    '<path d="M42 88q4-5 8 0t8 0" fill="none"/>',
-    '<path d="M44 82h12l-6 8z" fill="#ffc629"/>',
-  ];
-  const HAT = [
-    '',
-    '<path d="M28 40q22-22 44 0z" fill="#1d5fd0"/><path d="M24 41h40" stroke-width="5"/><circle cx="50" cy="33" r="3" fill="#ffc629"/>',
-    '<path d="M38 40l12-28 12 28z" fill="#ff9dc0"/><circle cx="50" cy="12" r="4" fill="#ffc629"/>',
-    '<path d="M50 40V24" fill="none"/><path d="M50 26c-14 2-16-8-16-12 12-2 16 4 16 12zm0 0c12 0 14-8 14-11-10-1-14 4-14 11z" fill="#9ddb5c"/>',
-    '<path d="M34 40v-20h32v20z" fill="#241a3d"/><path d="M26 40h48" stroke-width="5"/><path d="M34 34h32" stroke="#d92c24" stroke-width="4"/>',
-  ];
   const ix = (v, n) => (((Number(v) | 0) % n) + n) % n;
-  const stamp = (a, w) => {
-    a = a || {};
-    const c = ix(a.c, 8);
-    return `<span class="stamp"${w ? ` style="--w:${w}px"` : ''}><svg viewBox="0 0 100 124" aria-hidden="true"><path d="${PERF}" fill="#fff"/><rect x="8" y="8" width="84" height="108" fill="${BACK[c]}"/><circle cx="50" cy="70" r="38" fill="#fff" opacity=".16"/><g stroke="#241a3d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${BODY[ix(a.b, 6)](TINT[c])}${HAT[ix(a.h, 5)]}${EYES[ix(a.e, 5)]}${MOUTH[ix(a.m, 5)]}</g></svg></span>`;
+  const initial = (n) => (Array.from(String(n ?? '').trim())[0] || '?').toUpperCase();
+  // p is a player: { name, av }.
+  const stamp = (p, w) => {
+    p = p || {};
+    const a = p.av || {};
+    return `<span class="stamp"${w ? ` style="--w:${w}px"` : ''}><svg viewBox="0 0 100 124" aria-hidden="true"><path d="${PERF}" fill="#fffdf8"/><rect x="8" y="8" width="84" height="108" fill="${INKS[ix(a.c, 8)]}"/><rect x="14.5" y="14.5" width="71" height="95" fill="none" stroke="#fff8ec" stroke-width="1.5" opacity=".6"/><text class="v" x="20" y="34">${VALUE[ix(a.e, 5)]}</text><text class="i" x="50" y="97" text-anchor="middle">${esc(initial(p.name))}</text></svg></span>`;
   };
   const newAv = () => ({ b: rnd(6), c: rnd(8), e: rnd(5), m: rnd(5), h: rnd(5) });
 
@@ -759,7 +728,7 @@
     console.warn(e);
     toast(
       e?.code === 'quota_exceeded'
-        ? 'The post office is full. Leave old rounds and try again later.'
+        ? 'The sorting office is full. Leave old rounds and try again later.'
         : e?.code === 'invalid_argument'
           ? 'That could not be saved. The round may have closed.'
           : 'That did not go through. Check your connection and try again.',
@@ -1098,29 +1067,30 @@
     } else S.view.up?.();
   }
 
+  // The home screen's example: one message going wrong, drawn as a player would, in ballpoint.
+  // Placeholders. Pages from a real round would be better.
   const SCRIB =
-    'fill="none" stroke="#241a3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
-  const DUCK = `<svg viewBox="0 0 240 160" ${SCRIB}><path d="M20 138c40 4 150 3 204-1M30 138V86l178 2 2 50" stroke="#1d5fd0"/><path d="M84 84c-4-24 2-40 18-41 18-1 22 14 17 24 18 2 34 0 40-9 3 12-2 24-9 27" fill="#ffe55c"/><path d="M84 54c-14 0-22 4-24 8 8 4 16 4 25 2" fill="#ff8a1f"/><circle cx="97" cy="56" r="3" fill="#241a3d"/><path d="M82 41l42-2M90 40l-2-24 26-2 1 25" fill="#241a3d"/><circle cx="178" cy="72" r="11" fill="#f5b800"/><circle cx="190" cy="54" r="11" fill="#f5b800"/><path d="M96 112c14-12 30 12 46-2" stroke="#4cc552"/></svg>`;
-  const PENG = `<svg viewBox="0 0 240 160" ${SCRIB}><path d="M14 142c60-4 150 4 212-2"/><path d="M72 136c-16-40-12-104 18-106 32-2 38 62 24 106z" fill="#241a3d"/><path d="M82 132c-8-30-4-56 10-58 16 0 18 30 10 58z" fill="#fff"/><circle cx="84" cy="50" r="5" fill="#fff" stroke="none"/><circle cx="102" cy="50" r="5" fill="#fff" stroke="none"/><path d="M86 60l8 10 8-11z" fill="#ff8a1f"/><path d="M114 84c16-2 22-10 28-18"/><path d="M140 70l70-24 10 40-76 6z" fill="#ffe55c"/><circle cx="170" cy="74" r="6"/><circle cx="196" cy="66" r="5"/><circle cx="194" cy="80" r="3"/><path d="M78 138l-8 8M104 138l10 8" stroke="#ff8a1f"/></svg>`;
+    'fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#wob)"';
+  const WHALE = `<svg viewBox="0 0 320 200"><g ${SCRIB}><path d="M84 110C82 82 116 64 162 62C206 60 252 72 270 98C280 116 268 134 240 138C200 144 140 144 110 138C92 134 85 124 84 110Z"/><path d="M104 127C146 134 204 134 246 127M252 114C244 121 233 121 225 116M168 127C174 138 184 143 196 140M86 104C74 98 66 91 58 80"/><path d="M58 80C50 84 42 82 35 73C44 69 49 62 52 55C57 62 59 71 58 80"/><path d="M201 60C197 47 189 40 180 37M201 60C205 47 213 41 223 39"/><path d="M90 147C93 153 98 155 106 155H240C248 155 252 152 256 146M130 156V161M216 156V161M18 122H52M26 136H62M14 150H50"/><circle cx="130" cy="168" r="7"/><circle cx="216" cy="168" r="7"/><circle cx="237" cy="96" r="2" fill="currentColor"/></g></svg>`;
+  const DOG = `<svg viewBox="0 0 320 200"><g ${SCRIB}><path d="M70 96C70 82 84 76 100 76H222C238 76 248 84 248 98C248 112 238 118 222 118H100C84 118 70 112 70 96Z"/><path d="M246 90C246 70 262 60 280 64C294 68 300 82 296 94C292 104 278 108 264 106"/><path d="M294 86C302 87 308 92 308 98C308 104 300 107 292 104M258 70C248 76 246 94 254 102M72 90C60 84 54 74 52 62"/><path d="M98 118V134M118 118V134M204 118V134M224 118V134"/><path d="M66 146C74 139 100 137 160 137C220 137 246 139 254 146C246 153 220 155 160 155C100 155 74 153 66 146Z"/><path d="M96 168H124M146 172H174M196 168H224M16 92H44M10 108H40M18 124H46"/><circle cx="278" cy="80" r="2" fill="currentColor"/><circle cx="308" cy="97" r="2.5" fill="currentColor"/></g></svg>`;
 
   function HomeView() {
     ground('');
-    app.innerHTML = `<section id="home" style="display:grid"><div class="belt"><h1 class="gut">Write it, draw it, guess it, ruin it</h1><div class="row"><div>${PENG}</div><div class="say hand">A duck running a bank</div><div>${DUCK}</div><div class="say hand">Rich bird guards his soup</div><div>${PENG}</div></div><div class="run"></div><div class="legs"></div></div>
-<div class="counter gut"><div class="in"><div class="me"><span id="meav"></span><div class="parts"><button data-p="b">Body</button><button data-p="c">Colour</button><button data-p="e">Eyes</button><button data-p="m">Mouth</button><button data-p="h">Hat</button><button data-p="*">Shuffle</button></div></div>
-<div class="go"><div><label for="nm">Your name</label><input type="text" id="nm" maxlength="16" autocomplete="off"></div><div class="acts"><button class="btn big" id="mk">Start a round</button><button class="btn big sun" id="loc">Play on this device</button></div><p class="note" id="net"></p></div>
-<div class="open"><label class="lab" for="cd">Join with a code</label><form id="jf"><input type="text" id="cd" maxlength="4" placeholder="BLTZ" autocomplete="off" spellcheck="false"><button class="btn white">Join</button></form><div class="lab" id="oh">Open rounds</div><ul id="ol"></ul></div></div></div></section>`;
-    const av = () => ($('#meav').innerHTML = stamp(S.me.av, 112));
+    app.innerHTML = `<section id="home" style="display:grid"><div class="belt"><h1 class="gut">Nothing arrives as sent</h1><p class="lede gut">A drawing game for groups. Each message is drawn, described and drawn again until it arrives as something else.</p><div class="row" aria-hidden="true"><div class="say hand">A whale learning to skate</div><div>${WHALE}</div><div class="say hand">Sausage dog on a hoverboard</div><div>${DOG}</div><div class="say hand">Hot dog delivery by drone</div></div></div>
+<div class="counter gut"><div class="in"><div class="me"><button class="affix" id="meav" aria-label="Change the colour of your stamp"></button><p class="note">Your stamp. Tap it to change the colour.</p></div>
+<div class="go"><div><label for="nm">Your name</label><input type="text" id="nm" maxlength="16" autocomplete="off"></div><div class="acts"><button class="btn big" id="mk">Start a round</button><button class="btn big white" id="loc">Play on this device</button></div><p class="note" id="net"></p></div>
+<div class="open"><label class="lab" for="cd">Join with a code</label><form id="jf"><input type="text" id="cd" maxlength="4" placeholder="BLTZ" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn white">Join</button></form><div class="lab" id="oh">Open rounds</div><ul id="ol"></ul></div></div></div></section>`;
+    const av = () => ($('#meav').innerHTML = stamp(S.me, 104));
     av();
     $('#nm').value = S.me.name;
     $('#nm').oninput = (e) => {
       S.me.name = e.target.value.trim().slice(0, 16);
       saveMe();
+      av();
     };
-    $('.parts').onclick = (e) => {
-      const p = e.target.dataset.p;
-      if (!p) return;
-      if (p === '*') S.me.av = newAv();
-      else S.me.av = { ...S.me.av, [p]: ix(S.me.av[p] + 1, { b: 6, c: 8 }[p] || 5) };
+    // Tapping your stamp changes its ink.
+    $('#meav').onclick = () => {
+      S.me.av = { ...S.me.av, c: ix((S.me.av?.c ?? 0) + 1, 8) };
       saveMe();
       av();
       sfx.next();
@@ -1191,7 +1161,7 @@
             ? 'Online rounds are still connecting. Playing on this device works now.'
             : 'Connecting to the sorting office...'
           : !S.db
-            ? 'Online rounds need the game server, which is not answering. You can still play together on this device.'
+            ? 'The sorting office is not answering, so online rounds are closed for now. You can still play together on this device.'
             : 'Online rounds need 3 or more people. Start one, then send the link.';
       const peers = S.room?.connected() ? S.room.peers() : null,
         cnt = (c) =>
@@ -1222,17 +1192,17 @@
     ghost:
       '<path d="M6 34c10-30 22-30 30-8"/><path d="M42 16c8 18 16 20 24 6" opacity=".45"/><path d="M74 30c8-18 18-16 26-4" opacity=".18"/>',
     one: '<path d="M6 34c10-34 22-34 22-12s-16 12-8 2 30-18 34 0 14 12 14-2-12-8-6 4 26 14 48-6"/>',
-    copy: '<path d="M6 24q22-24 44 0-22 24-44 0z"/><circle cx="28" cy="24" r="7" fill="#241a3d"/><path d="M70 10h34v28H70z" stroke-dasharray="5 6"/>',
-    flip: '<path d="M6 14h26v24H6zM40 11h26v24H40zM74 8h26v24H74z"/><circle cx="14" cy="31" r="3" fill="#241a3d"/><circle cx="53" cy="22" r="3" fill="#241a3d"/><circle cx="93" cy="14" r="3" fill="#241a3d"/>',
+    copy: '<path d="M6 24q22-24 44 0-22 24-44 0z"/><circle cx="28" cy="24" r="7" fill="currentColor"/><path d="M70 10h34v28H70z" stroke-dasharray="5 6"/>',
+    flip: '<path d="M6 14h26v24H6zM40 11h26v24H40zM74 8h26v24H74z"/><circle cx="14" cy="31" r="3" fill="currentColor"/><circle cx="53" cy="22" r="3" fill="currentColor"/><circle cx="93" cy="14" r="3" fill="currentColor"/>',
     tale: '<path d="M6 12h60M6 22h84M6 32h40"/><path d="M60 38l4-10 34-22 6 8-34 22z"/>',
   };
   const modeUI = (g, ed) =>
-    `<h2 style="font-size:26px">Pick a game</h2><div class="modes">${Object.entries(MODES)
+    `<h2 class="sm">Pick a game</h2><div class="modes">${Object.entries(MODES)
       .map(
         ([k, m]) =>
-          `<button data-m="${k}" aria-pressed="${g.mode === k}" ${ed ? '' : 'disabled'}><svg viewBox="0 0 124 46" fill="none" stroke="#241a3d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="xMinYMid meet">${MI[k]}</svg><b>${m.n}</b>${m.d}</button>`,
+          `<button data-m="${k}" aria-pressed="${g.mode === k}" ${ed ? '' : 'disabled'}><svg viewBox="0 0 124 46" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="xMinYMid meet">${MI[k]}</svg><b>${m.n}</b>${m.d}</button>`,
       )
-      .join('')}</div><div class="opts"><div><span class="lab">Pace</span><div class="seg">${Object.entries(
+      .join('')}</div><div class="opts"><div><span class="lab">Delivery speed</span><div class="seg">${Object.entries(
       PACE,
     )
       .map(
@@ -1285,7 +1255,7 @@
         h =
           S.P.map(
             (p) =>
-              `<li class="${live(p.id) === false ? 'away' : ''}">${stamp(p.av, 74)}<span>${esc(p.name)}</span>${p.id === R.host ? '<span class="tag">Host</span>' : p.id === S.pid ? '<span class="tag">You</span>' : host ? `<button class="link x" data-x="${esc(p.id)}">Remove</button>` : ''}</li>`,
+              `<li class="${live(p.id) === false ? 'away' : ''}">${stamp(p, 74)}<span>${esc(p.name)}</span>${p.id === R.host ? '<span class="tag">Host</span>' : p.id === S.pid ? '<span class="tag">You</span>' : host ? `<button class="link x" data-x="${esc(p.id)}">Remove</button>` : ''}</li>`,
           ).join('') +
           '<li aria-hidden="true"><span class="slot"></span></li>'.repeat(Math.max(0, 8 - S.P.length));
       if (h !== a) $('.crew').innerHTML = a = h;
@@ -1316,7 +1286,7 @@
       $('.names').innerHTML = L.ps
         .map(
           (p, i) =>
-            `<div><button class="stampb" data-a="${i}" aria-label="Change stamp">${stamp(p.av, 40)}</button><input type="text" data-i="${i}" id="pn${i}" maxlength="16" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${L.ps.length > 2 ? `<button class="link" data-d="${i}">Remove</button>` : ''}</div>`,
+            `<div><button class="stampb" data-a="${i}" aria-label="Change the colour of this stamp">${stamp({ name: p.name || 'Player ' + (i + 1), av: p.av }, 40)}</button><input type="text" data-i="${i}" id="pn${i}" maxlength="16" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${L.ps.length > 2 ? `<button class="link" data-d="${i}">Remove</button>` : ''}</div>`,
         )
         .join('');
       $('#ad').disabled = L.ps.length > 11;
@@ -1325,13 +1295,21 @@
     list();
     mo();
     $('.names').oninput = (e) => {
-      if (e.target.dataset.i) L.ps[+e.target.dataset.i].name = e.target.value.slice(0, 16);
+      const i = e.target.dataset.i;
+      if (!i) return;
+      const p = L.ps[+i];
+      p.name = e.target.value.slice(0, 16);
+      const b = $(`[data-a="${+i}"]`, $('.names'));
+      if (b) b.innerHTML = stamp({ name: p.name || 'Player ' + (+i + 1), av: p.av }, 40);
     };
     $('.names').onclick = (e) => {
       const q = e.target.closest('[data-a],[data-d]');
       if (!q) return;
       if (q.dataset.d) L.ps.splice(+q.dataset.d, 1);
-      else L.ps[+q.dataset.a].av = newAv();
+      else {
+        const p = L.ps[+q.dataset.a];
+        p.av = { ...p.av, c: ix((p.av?.c ?? 0) + 1, 8) };
+      }
       list();
     };
     $('#ad').onclick = () => {
@@ -1378,7 +1356,7 @@
     ground(S.local.r ? 'guess' : '');
     const L = S.local,
       p = lWho(L.r);
-    app.innerHTML = `<div class="mid gut">${stamp(p.av, 150)}<h2>Hand it to ${esc(p.name)}</h2><p>${L.r ? 'Everyone else, look away. Only ' + esc(p.name) + ' should see what is inside.' : esc(p.name) + ' starts this envelope. Keep it secret.'}</p><button class="btn big" id="ok">I am ${esc(p.name)}, open it</button><button class="link" id="qt">End this game</button></div>`;
+    app.innerHTML = `<div class="mid gut">${stamp(p, 150)}<h2>Hand it to ${esc(p.name)}</h2><p>${L.r ? 'Everyone else, look away. Only ' + esc(p.name) + ' should see what is inside.' : esc(p.name) + ' starts this envelope. Keep it secret.'}</p><button class="btn big" id="ok">I am ${esc(p.name)}, open it</button><button class="link" id="qt">End this game</button></div>`;
     $('#ok').onclick = () => {
       L.stage = 'turn';
       L.t0 = Date.now();
@@ -1448,7 +1426,7 @@
         (ask.innerHTML = `${s ? `<small>${s}</small>` : ''}${b ? `<strong class="${hand ? 'hand' : 'fat'}">${esc(b)}</strong>` : ''}`);
     const who = () =>
       o.online
-        ? `<div class="who">${S.R.order.map((id, i) => `<span class="${turnDone(i) ? 'ok' : ''}" title="${esc(S.R.who?.[id]?.name)}">${stamp(S.R.who?.[id]?.av, 34)}</span>`).join('')}</div>`
+        ? `<div class="who">${S.R.order.map((id, i) => `<span class="${turnDone(i) ? 'ok' : ''}" title="${esc(S.R.who?.[id]?.name)}">${stamp(S.R.who?.[id], 34)}</span>`).join('')}</div>`
         : '';
     const fallback = () =>
       (o.mode === 'tale' ? TALES : IDEAS)[
@@ -1499,7 +1477,7 @@
         d.id = 'seal';
         d.className = 'over';
         d.innerHTML =
-          '<h2>Sealed and sent</h2><p class="note">Waiting for the others to finish.</p><button class="btn white" id="un">Change it</button>';
+          '<h2 class="posted">Posted</h2><p class="note">Waiting for the others to finish.</p><button class="btn white" id="un">Change it</button>';
         (kind === 'draw' ? $('.paper') : $('.letter')).append(d);
         if (kind === 'text') {
           $('.letter').style.position = 'relative';
@@ -1511,7 +1489,7 @@
         };
       }
     }
-    const doneB = '<button class="btn big ' + (kind === 'draw' ? 'sun' : '') + '" id="dn">Done</button>',
+    const doneB = '<button class="btn big" id="dn">Send it on</button>',
       hostB = o.online ? '<span id="hw"></span>' : '';
     async function build() {
       if (o.r) {
@@ -1524,10 +1502,10 @@
         if (look) top = '<div class="seen"><canvas width="960" height="600"></canvas></div>';
         else if (o.r)
           top = `<p class="hand" style="font-size:30px;text-align:center">"...${esc(prev?.text || fallback())}"</p>`;
-        if (look) say('', 'What on earth is this?');
+        if (look) say('In a few words, say what this shows', 'Describe the enclosed');
         else if (o.r) say('This is all you get to see', 'What happens next?');
-        else say('', '' + (o.mode === 'tale' ? 'Start a story' : 'Write a silly sentence'));
-        work.innerHTML = `<div class="write${top ? ' pair' : ''}">${top}<div class="letter"><textarea id="tx" maxlength="140" rows="2" aria-label="Your sentence" placeholder="${esc(look ? 'I think it is...' : o.r ? 'And then...' : fallback())}"></textarea><div class="line">${o.r ? '<span class="note" id="ct"></span>' : '<button class="btn white" id="di">Give me an idea</button>'}${doneB}</div></div></div>`;
+        else say('Start an envelope', o.mode === 'tale' ? 'Start a story' : 'Write a sentence');
+        work.innerHTML = `<div class="write${top ? ' pair' : ''}">${top}<div class="letter"><textarea id="tx" maxlength="140" rows="2" aria-label="Your sentence" placeholder="${esc(look ? 'It looks like...' : o.r ? 'And then...' : fallback())}"></textarea><div class="line">${o.r ? '<span class="note" id="ct"></span>' : '<button class="btn white" id="di">Give me an idea</button>'}${doneB}</div></div></div>`;
         const tx = $('#tx');
         tx.value = typeof draft === 'string' ? draft : '';
         tx.oninput = () => ss.set(dk, tx.value);
@@ -1551,7 +1529,7 @@
           else
             c.insertAdjacentHTML(
               'afterend',
-              '<div class="over"><h2>It arrived blank</h2><p>Lost in the post. Guess anyway.</p></div>',
+              '<div class="over"><h2>Arrived blank</h2><p>We regret the loss. Write what you think it was meant to be.</p></div>',
             );
         }
         bar.innerHTML = `<div class="mates">${who()}${hostB}</div>`;
@@ -1568,7 +1546,7 @@
           );
         else
           say(
-            prev?.text ? 'Draw this' : 'This one got lost, so here is a spare',
+            prev?.text ? 'Draw this' : 'This one arrived empty, so here is a spare',
             prev?.text || fallback(),
             true,
           );
@@ -1678,7 +1656,7 @@
 
   function WatchView() {
     ground('guess');
-    app.innerHTML = `<div class="mid gut"><h2>A round is on its way round</h2><p id="ws"></p><button class="link" id="lv">Leave</button></div>`;
+    app.innerHTML = `<div class="mid gut"><h2>A round is under way</h2><p id="ws"></p><button class="link" id="lv">Leave</button></div>`;
     $('#lv').onclick = () => exit();
     const up = () =>
       ($('#ws').textContent =
@@ -1688,12 +1666,12 @@
   }
 
   /* ---------- reveal ---------- */
-  const ENV = `<svg viewBox="0 0 340 220"><rect x="6" y="20" width="328" height="194" rx="12" fill="#fff" stroke="#241a3d" stroke-width="5"/><path d="M8 30l162 108L332 30" fill="#ffe9ae" stroke="#241a3d" stroke-width="5" stroke-linejoin="round"/><g transform="translate(170 132)"><circle r="30" fill="#d92c24" stroke="#241a3d" stroke-width="5"/><path d="M-11 4l8 8 15-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  const ENV = `<svg viewBox="0 0 340 220" aria-hidden="true"><rect x="6" y="16" width="328" height="196" rx="3" fill="#ecdfc2" stroke="#b9a273" stroke-width="2"/><path d="M8 19l162 112L332 19" fill="none" stroke="#b9a273" stroke-width="2" stroke-linejoin="round"/><path d="M58 158h150M58 178h118M58 198h134" stroke="#a8946c" stroke-width="2" stroke-linecap="round"/><g transform="translate(268 30) scale(.5)"><path d="${PERF}" fill="#fffdf8"/><rect x="8" y="8" width="84" height="108" fill="#c2381e"/></g><circle cx="262" cy="70" r="25" fill="none" stroke="#1e1b18" stroke-width="2.5" opacity=".7"/><path d="M196 58q6-4 12 0t12 0t12 0M196 70q6-4 12 0t12 0t12 0M196 82q6-4 12 0t12 0t12 0" fill="none" stroke="#1e1b18" stroke-width="2.5" opacity=".7"/></svg>`;
   const RX = [
-    ['HA!', '#d92c24'],
-    ['WOW', '#1d5fd0'],
-    ['HUH?', '#7a3fc4'],
-    ['AWW', '#0f7a52'],
+    ['HA!', '#c2381e'],
+    ['WOW', '#2a3f95'],
+    ['HUH?', '#6b3a6e'],
+    ['AWW', '#2f6b4f'],
   ];
   function RevealView() {
     ground('reveal');
@@ -1707,6 +1685,7 @@
             title: () => L.ps[L.first % L.ps.length],
             get: async (b, r) => L.pages[r] || null,
             by: (p) => p?.by,
+            who: (b, r) => L.pages[r]?.by || lWho(r),
             rev: () => L.rev,
             set: (v) => {
               L.rev = v;
@@ -1722,6 +1701,7 @@
             title: (b) => S.R.who?.[S.R.order[b]] || {},
             get: getPage,
             by: (p, b, r) => S.R.who?.[S.R.order[(b + r) % S.R.order.length]] || {},
+            who: (b, r) => S.R.who?.[S.R.order[(b + r) % S.R.order.length]] || {},
             rev: () => S.R.rev || { b: 0, s: 0 },
             set: (v) => upR({ rev: v }),
             drive: () => isHost() || !S.room,
@@ -1754,7 +1734,7 @@
         end = v.b >= src.n;
       pile.innerHTML = Array.from({ length: src.n }, (_, b) => {
         const t = src.title(b);
-        return `<li class="${c.b === b ? 'now' : b < v.b ? 'done' : ''}"><button data-b="${b}" ${end ? '' : 'disabled'}>${stamp(t.av, 34)}<span>${esc(t.name || 'Someone')}</span></button></li>`;
+        return `<li class="${c.b === b ? 'now' : b < v.b ? 'done' : ''}"><button data-b="${b}" ${end ? '' : 'disabled'}>${stamp(t, 34)}<span>${esc(t.name || 'Someone')}</span></button></li>`;
       }).join('');
       const last = v.s >= steps;
       let h = '';
@@ -1817,8 +1797,10 @@
         feed.innerHTML = '';
         if (c.b >= src.n)
           feed.innerHTML = `<div class="env">${ENV}<h2>All delivered, nothing intact</h2><p>${src.n > 1 ? 'Pick a name to look through an envelope again or save it.' : 'Look through it again or save it, or send the next one.'}</p>${L ? '<button class="btn blue" id="lk">Look again</button>' : ''}</div>`;
-        else if (!c.s)
-          feed.innerHTML = `<div class="env">${ENV}<h2>${esc(src.title(c.b).name || 'Someone')}'s envelope</h2></div>`;
+        else
+          feed.innerHTML =
+            `<div class="route" aria-hidden="true">${Array.from({ length: src.total }, (_, r) => `<span>${stamp(src.who(c.b, r), 26)}</span>`).join('')}</div>` +
+            (c.s ? '' : `<div class="env">${ENV}<h2>${esc(src.title(c.b).name || 'Someone')}'s envelope</h2></div>`);
         if ($('#lk'))
           $('#lk').onclick = () => {
             S.browse = 0;
@@ -1830,11 +1812,14 @@
         if (src.mode === 'flip') {
           cnt = 1;
           await flip(c.b);
+          $$('.route > span', feed).forEach((e) => e.classList.add('ok'));
         } else
           while (cnt < c.s) {
             const r = cnt++,
               p = await src.get(c.b, r);
             if (!feed.isConnected) return;
+            // Postmark everyone on the route up to this page.
+            $$('.route > span', feed).forEach((e, i) => e.classList.toggle('ok', i < cnt));
             await add(p, c.b, r, cnt === c.s && !c.free);
           }
       }
@@ -1845,10 +1830,10 @@
         paintFeed(cur());
       }
     }
-    const put = (w, right, html) => {
+    const put = (w, html) => {
       const d = document.createElement('article');
-      d.className = 'pg' + (right ? ' r' : '');
-      d.innerHTML = `${stamp(w.av)}<div class="body"><div class="by">${esc(w.name || 'Someone')}</div>${html}</div>`;
+      d.className = 'pg';
+      d.innerHTML = `<div class="by">${stamp(w, 30)}<span>${esc(w.name || 'Someone')}</span></div><div class="body">${html}</div>`;
       feed.append(d);
       feed.scrollTop = feed.scrollHeight;
       return d;
@@ -1859,8 +1844,7 @@
         const ops = await readOps(p?.ops),
           d = put(
             w,
-            src.mode === 'copy' ? r % 2 : 1,
-            `<div class="pic">${ops.length ? '<canvas width="960" height="600"></canvas>' : '<div class="lost">Nothing but blank paper arrived</div>'}</div>`,
+            `<div class="pic">${ops.length ? '<canvas width="960" height="600"></canvas>' : '<div class="lost">Arrived blank</div>'}</div>`,
           );
         const c = $('canvas', d);
         if (c) {
@@ -1870,11 +1854,7 @@
           } else paintAll(c.getContext('2d', { willReadFrequently: true }), ops);
         }
       } else {
-        put(
-          w,
-          src.mode === 'tale' && r % 2,
-          p?.text ? `<div class="say hand">${esc(p.text)}</div>` : '<div class="say">Lost for words</div>',
-        );
+        put(w, p?.text ? `<div class="say hand">${esc(p.text)}</div>` : '<div class="say">Lost for words</div>');
         if (anim) sfx.next();
       }
     }
@@ -1895,7 +1875,7 @@
       if (!feed.isConnected) return;
       const d = document.createElement('div');
       d.className = 'env';
-      d.innerHTML = `<div class="pg" style="width:min(680px,78vw)"><div class="body"><div class="pic" style="width:100%"><canvas width="960" height="600"></canvas></div></div></div><p><b></b></p><label class="op">Speed<input type="range" min="1" max="12" value="4" aria-label="Frames per second"></label>`;
+      d.innerHTML = `<div class="pg" style="width:min(680px,78vw)"><div class="body"><div class="pic" style="width:100%"><canvas width="960" height="600"></canvas></div></div></div><p><strong></strong></p><label class="op">Speed<input type="range" min="1" max="12" value="4" aria-label="Frames per second"></label>`;
       feed.append(d);
       const g = $('canvas', d).getContext('2d'),
         sp = $('input', d);
@@ -1907,7 +1887,7 @@
           const f = fs[i++ % fs.length];
           g.clearRect(0, 0, W, H);
           g.drawImage(f.c, 0, 0);
-          $('b', d).textContent = `Frame ${((i - 1) % fs.length) + 1} by ${f.w.name || 'Someone'}`;
+          $('strong', d).textContent = `Frame ${((i - 1) % fs.length) + 1} by ${f.w.name || 'Someone'}`;
         }, 1000 / sp.value);
       };
       sp.oninput = run;
@@ -1953,9 +1933,10 @@
         const p = await src.get(b, r);
         rows.push({ p, w: src.by(p, b, r) || {}, d: kindOf(src.mode, r) === 'draw' });
       }
-      const m = mk(10, 10).getContext('2d'),
+      const HAND = '44px "Patrick Hand","Comic Sans MS",cursive',
+        m = mk(10, 10).getContext('2d'),
         wrap = (t) => {
-          m.font = '44px "Gochi Hand",cursive';
+          m.font = HAND;
           const o = [''];
           for (const x of t.split(' ')) {
             if (m.measureText(o[o.length - 1] + ' ' + x).width > 760) o.push(x);
@@ -1969,18 +1950,28 @@
       });
       const c = mk(
           900,
-          rows.reduce((s, r) => s + r.h, 150),
+          rows.reduce((s, r) => s + r.h, 170),
         ),
         g = c.getContext('2d');
-      g.fillStyle = '#ffc629';
+      g.fillStyle = '#f3ecdc';
       g.fillRect(0, 0, c.width, c.height);
-      g.fillStyle = '#241a3d';
-      g.font = '54px "Bagel Fat One",sans-serif';
-      g.fillText('Muddle Mail', 50, 90);
-      let y = 130;
+      // The name, as a rubber stamp with a double frame.
+      g.save();
+      g.font = '900 54px "Big Shoulders Display","Arial Narrow",sans-serif';
+      const tw = g.measureText('MUDDLE MAIL').width;
+      g.translate(56, 42);
+      g.rotate(-0.035);
+      g.strokeStyle = g.fillStyle = '#c2381e';
+      g.lineWidth = 4;
+      g.strokeRect(0, 0, tw + 36, 74);
+      g.lineWidth = 1.5;
+      g.strokeRect(-6, -6, tw + 48, 86);
+      g.fillText('MUDDLE MAIL', 18, 58);
+      g.restore();
+      let y = 150;
       for (const r of rows) {
-        g.fillStyle = '#241a3d';
-        g.font = '800 24px Figtree,sans-serif';
+        g.fillStyle = '#4b453e';
+        g.font = '800 22px "Public Sans",sans-serif';
         g.fillText(r.w.name || 'Someone', 50, y + 24);
         if (r.d) {
           g.fillStyle = '#fff';
@@ -1988,11 +1979,12 @@
           const t = mk();
           paintAll(t.getContext('2d', { willReadFrequently: true }), await readOps(r.p?.ops));
           g.drawImage(t, 50, y + 38, 800, 500);
-          g.lineWidth = 4;
-          g.strokeStyle = '#241a3d';
+          g.lineWidth = 2;
+          g.strokeStyle = '#d8ccb2';
           g.strokeRect(50, y + 38, 800, 500);
         } else {
-          g.font = '44px "Gochi Hand",cursive';
+          g.fillStyle = '#2a3f95';
+          g.font = HAND;
           r.l.forEach((s, i) => g.fillText(s, 50, y + 76 + i * 52));
         }
         y += r.h;

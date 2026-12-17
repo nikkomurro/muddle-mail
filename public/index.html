@@ -6,29 +6,42 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       name="description"
-      content="Write it, draw it, guess it, ruin it. A multiplayer drawing game for groups."
+      content="A drawing game for groups. Each message is drawn, described and drawn again until it arrives as something else."
     />
     <meta property="og:title" content="Muddle Mail" />
     <meta
       property="og:description"
-      content="Write it, draw it, guess it, ruin it. A multiplayer drawing game for groups."
+      content="A drawing game for groups. Each message is drawn, described and drawn again until it arrives as something else."
     />
+    <meta name="theme-color" content="#f3ecdc" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc629'/%3E%3Cpath d='M5 9h22v15H5zM5 9l11 9 11-9' fill='%23fff' stroke='%23241a3d' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23c2381e'/%3E%3Crect x='3.5' y='3.5' width='25' height='25' fill='none' stroke='%23fff8ec' stroke-width='1.5'/%3E%3Cpath d='M8 10h16v12H8zM8 10l8 6.5 8-6.5' fill='none' stroke='%23fff8ec' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&family=Gochi+Hand&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Patrick+Hand&family=Public+Sans:wght@400;600;800&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <!-- ink: the speckled edge of a rubber stamp. wob: the slight wobble of a hand-drawn line. -->
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="n" />
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.2 0 0 0 2.35" result="m" />
+        <feComposite in="SourceGraphic" in2="m" operator="in" />
+      </filter>
+      <filter id="wob" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <div id="shell">
       <header class="gut">
-        <button class="logo fat" id="logo">Muddle Mail</button><span class="sp"></span>
+        <button class="logo" id="logo"><span>Muddle Mail</span></button><span class="sp"></span>
         <button class="ico" id="mute" aria-label="Sound on or off"></button>
         <button class="ico" id="help" aria-label="How to play">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
@@ -43,11 +56,14 @@
     <dialog id="how">
       <h2>How it works</h2>
       <ol>
-        <li>Everyone writes a silly sentence and posts it.</li>
+        <li>Everyone writes a sentence and posts it.</li>
         <li>You receive someone else's sentence. Draw it. No letters or numbers.</li>
-        <li>The next person sees only your drawing and writes what they think it is.</li>
-        <li>That keeps going, one person at a time, until every envelope has been round the group.</li>
-        <li>Open the envelopes together and see how it went wrong. Nobody keeps score.</li>
+        <li>The next person sees only your drawing and writes what it shows.</li>
+        <li>It carries on, one person at a time, until every envelope has been round the group.</li>
+        <li>
+          Then the envelopes are opened one page at a time, and everyone sees where it went wrong. Nobody keeps
+          score.
+        </li>
       </ol>
       <p class="note" style="margin-bottom: 16px">
         Drawing keys: B pen, E eraser, F fill, L line, R box, O oval, Ctrl or Cmd + Z to undo.

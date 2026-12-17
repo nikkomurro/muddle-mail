@@ -1,33 +1,30 @@
-/* VOICE occasion: a loud party game
+/* VOICE a dry, kindly post office. Short plain sentences, at most one small joke per screen, no exclamation marks
    IDEA a post office that muddles everything it delivers: chains are envelopes, players are postage stamps
-   PICTURE a sorting belt carrying one message as it goes wrong: sentence, drawing, sentence, drawing
-   COLOUR post yellow ground, plum ink, airmail red and blue, mint; ground changes with the job (write, draw, guess)
-   TYPE Bagel Fat One + Figtree, Gochi Hand for anything a player wrote
-   LAYOUT laptop: title row, belt band, counter with stamp + play buttons + open rounds; phone: title, belt, counter stacked */
+   PICTURE paperwork on a desk: cream paper, rubber stamps in red, ballpoint blue for anything a player wrote
+   COLOUR cream paper, stamp red, carbon blue and ink; the desk turns manila while you draw and while envelopes are opened
+   TYPE Big Shoulders Display for titles and buttons, Public Sans for text, Patrick Hand for anything a player wrote
+   LAYOUT laptop: title, an example chain, the sender's form; phone: the same, stacked */
 :root {
   color-scheme: light;
-  --sun: #ffc629;
-  --sun2: #f5ad00;
-  --ink: #241a3d;
-  --red: #d92c24;
-  --red2: #a51a16;
-  --blue: #1d5fd0;
-  --blue2: #123f94;
-  --mint: #74dcb4;
-  --mint2: #39a880;
-  --paper: #fff;
-  --sky: #cfe8ff;
-  --pink: #ffb3c7;
-  --dim: #5d5474;
-  --bg: var(--sun);
+  --paper: #f3ecdc;
+  --sheet: #fffdf8;
+  --desk: #e7d7b6;
+  --manila: #ecdfc2;
+  --ink: #1e1b18;
+  --ink2: #4b453e;
+  --rule: #d8ccb2;
+  --tint: #efe7d6;
+  --red: #c2381e;
+  --blue: #2a3f95;
+  --bg: var(--paper);
   --on: var(--ink);
-  --air: repeating-linear-gradient(
-    135deg,
-    var(--red) 0 14px,
-    #fff 14px 24px,
-    var(--blue) 24px 38px,
-    #fff 38px 48px
-  );
+  --title: 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --text: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --hand: 'Patrick Hand', 'Comic Sans MS', 'Chalkboard SE', cursive;
+  --lift: 0 1px 0 rgba(30, 27, 24, 0.06), 0 14px 24px -16px rgba(70, 45, 20, 0.55);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 .8 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* the wavy lines of a postmark, drawn across a stamp once its owner has posted */
+  --cancel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20' preserveAspectRatio='none'%3E%3Cpath d='M0 3q4.25-3 8.5 0t8.5 0t8.5 0t8.5 0M0 10q4.25-3 8.5 0t8.5 0t8.5 0t8.5 0M0 17q4.25-3 8.5 0t8.5 0t8.5 0t8.5 0' fill='none' stroke='%231e1b18' stroke-width='1.6'/%3E%3C/svg%3E");
 }
 * {
   box-sizing: border-box;
@@ -39,28 +36,31 @@ body {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--grain);
   color: var(--on);
   font:
-    16px/1.5 Figtree,
+    16px/1.5 'Public Sans',
     system-ui,
+    -apple-system,
+    'Segoe UI',
     sans-serif;
   overflow-x: hidden;
   overflow-x: clip;
-  transition: background 0.35s;
+  transition: background-color 0.35s;
 }
-body[data-k='draw'] {
-  --bg: #1d5fd0;
-  --on: #fff;
-}
-body[data-k='guess'] {
-  --bg: #74dcb4;
-}
+body[data-k='draw'],
 body[data-k='reveal'] {
-  --bg: #ffb3c7;
+  --bg: var(--desk);
 }
 [hidden] {
   display: none !important;
+}
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 h1,
 h2,
@@ -72,10 +72,11 @@ h1,
 h2,
 h3,
 .fat {
-  font-family: 'Bagel Fat One', Figtree, sans-serif;
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-family: var(--title);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 button,
 input,
@@ -91,9 +92,6 @@ button {
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
-}
-body[data-k='draw'] :focus-visible {
-  outline-color: var(--sun);
 }
 #shell {
   min-height: 100%;
@@ -112,14 +110,26 @@ header {
   padding-block: 12px;
   min-height: 64px;
 }
+/* The name, as a rubber stamp. */
 header .logo {
-  font-size: 26px;
   background: none;
   border: 0;
-  padding: 4px 0;
+  padding: 4px 2px;
   min-height: 44px;
-  color: var(--on);
+  color: var(--red);
   white-space: nowrap;
+}
+header .logo span {
+  display: inline-block;
+  font: 900 22px/1 var(--title);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border: 2.5px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  padding: 5px 9px 3px;
+  rotate: -2deg;
+  filter: url(#ink);
 }
 header .sp {
   flex: 1;
@@ -127,17 +137,16 @@ header .sp {
 .ico {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: rgba(127, 127, 127, 0.18);
-  background: color-mix(in srgb, var(--on) 12%, transparent);
+  border-radius: 3px;
+  border: 2px solid var(--on);
+  background: transparent;
   color: var(--on);
   display: grid;
   place-items: center;
   flex: none;
 }
 .ico:hover {
-  background: color-mix(in srgb, var(--on) 22%, transparent);
+  background: rgba(30, 27, 24, 0.07);
 }
 .ico svg {
   width: 22px;
@@ -147,63 +156,59 @@ main {
   display: grid;
   min-height: 0;
 }
+/* Buttons are inked like stamps: a solid block with a thin frame inside. */
 .btn {
   --b: var(--red);
-  --s: var(--red2);
+  --t: #fff8ec;
   border: 0;
-  border-radius: 14px;
+  border-radius: 3px;
   background: var(--b);
-  color: #fff;
-  font-weight: 800;
-  font-size: 17px;
+  color: var(--t);
+  font:
+    900 19px/1.05 'Big Shoulders Display',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   min-height: 48px;
   max-width: 100%;
-  padding: 10px 20px;
-  box-shadow: 0 5px 0 var(--s);
+  padding: 12px 20px 11px;
+  box-shadow:
+    inset 0 0 0 3px var(--b),
+    inset 0 0 0 4.5px var(--t);
   transition:
     transform 0.08s,
-    box-shadow 0.08s;
+    filter 0.15s;
   white-space: nowrap;
 }
 .btn:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.1);
 }
 .btn:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--s);
+  transform: translateY(1px) rotate(-0.7deg);
 }
 .btn[disabled] {
-  filter: grayscale(0.7);
-  opacity: 0.55;
+  filter: grayscale(0.8);
+  opacity: 0.5;
   cursor: not-allowed;
+  transform: none;
 }
 .btn.blue {
   --b: var(--blue);
-  --s: var(--blue2);
 }
 .btn.white {
-  --b: #fff;
-  --s: #cbc4da;
-  color: var(--ink);
+  --b: var(--sheet);
+  --t: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
-.btn.sun {
-  --b: var(--sun);
-  --s: #b87f00;
-  color: var(--ink);
+.btn.white:hover {
+  filter: none;
+  background: var(--tint);
 }
 .btn.big {
-  font:
-    400 22px 'Bagel Fat One',
-    Figtree,
-    sans-serif;
+  font-size: 24px;
   min-height: 58px;
-  padding: 12px 28px;
-}
-.card .btn.white,
-.letter .btn.white,
-.over .btn.white {
-  --b: #e9e4f3;
-  --s: #bdb3d4;
+  padding: 14px 28px 12px;
 }
 .link {
   background: none;
@@ -218,27 +223,34 @@ main {
 input[type='text'],
 textarea {
   width: 100%;
-  background: #fff;
+  background: var(--sheet);
   color: var(--ink);
-  border: 2.5px solid var(--ink);
-  border-radius: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
   padding: 10px 14px;
   font-size: 17px;
   min-height: 48px;
 }
 input::placeholder,
 textarea::placeholder {
-  color: #7b7291;
+  color: #7a7163;
 }
 .card {
-  background: #fff;
+  background: var(--sheet);
   color: var(--ink);
-  border-radius: 20px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
   padding: 20px;
+  box-shadow: var(--lift);
 }
+/* Anything a player wrote: their handwriting, in ballpoint blue, never in capitals. */
 .hand {
-  font-family: 'Gochi Hand', 'Comic Sans MS', cursive;
+  font-family: var(--hand);
+  font-weight: 400;
   line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--blue);
   overflow-wrap: anywhere;
 }
 .stamp {
@@ -246,12 +258,44 @@ textarea::placeholder {
   width: var(--w, 64px);
   aspect-ratio: 100/124;
   flex: none;
-  filter: drop-shadow(0 2px 0 rgba(36, 26, 61, 0.28));
+  filter: drop-shadow(0 1px 1px rgba(30, 27, 24, 0.3));
+  /* A stamp looks the same wherever it sits, even inside capital-letter labels. */
+  text-transform: none;
+  letter-spacing: normal;
 }
 .stamp svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+.stamp .i {
+  font:
+    900 64px 'Big Shoulders Display',
+    'Arial Narrow',
+    sans-serif;
+  fill: #fff8ec;
+}
+.stamp .v {
+  font:
+    800 14px 'Public Sans',
+    system-ui,
+    sans-serif;
+  fill: #fff8ec;
+  opacity: 0.85;
+}
+.note {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.lab,
+.go label {
+  font:
+    900 15px/1.2 'Big Shoulders Display',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 /* home */
@@ -261,86 +305,80 @@ textarea::placeholder {
 }
 .belt {
   position: relative;
+  overflow: hidden;
   overflow: clip;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto auto 1fr;
   align-items: end;
   min-height: 250px;
 }
 .belt h1 {
-  font-size: clamp(34px, 5.4vw, 72px);
+  font-size: clamp(44px, 6.4vw, 96px);
   text-align: center;
   align-self: center;
-  padding-block: 4px 0;
+  padding-top: 8px;
   text-wrap: balance;
 }
+.belt .lede {
+  text-align: center;
+  max-width: 46ch;
+  margin: 10px auto 0;
+  font-size: clamp(16px, 1.45vw, 19px);
+  color: var(--ink2);
+  text-wrap: balance;
+}
+/* One message as it goes wrong, laid along a dashed route. */
 .belt .row {
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  gap: clamp(14px, 2.2vw, 34px);
-  padding: 26px 0 64px;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 34px);
+  padding: 28px 0 40px;
   position: relative;
-  z-index: 1;
+  align-self: center;
+}
+.belt .row::before {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: calc(50% - 6px);
+  border-top: 2px dashed rgba(30, 27, 24, 0.3);
 }
 .belt .row > div {
+  position: relative;
   flex: none;
-  width: clamp(190px, 21vw, 290px);
-  aspect-ratio: 8/5.6;
-  background: #fff;
-  color: var(--ink);
-  border-radius: 6px;
-  box-shadow: 0 8px 0 rgba(36, 26, 61, 0.22);
+  width: clamp(180px, 19vw, 260px);
+  aspect-ratio: 8/5;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  box-shadow: var(--lift);
   display: grid;
   place-items: center;
-  padding: 14px;
+  padding: 10px;
   text-align: center;
 }
 .belt .row > div:nth-child(odd) {
-  rotate: -2deg;
+  rotate: -1.6deg;
 }
 .belt .row > div:nth-child(even) {
-  rotate: 1.6deg;
+  rotate: 1.3deg;
 }
 .belt .row > .say {
-  font-size: clamp(23px, 2.3vw, 33px);
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    var(--air) border-box;
-  border: 9px solid transparent;
+  width: clamp(160px, 16vw, 224px);
+  aspect-ratio: auto;
+  padding: 18px 16px;
+  font-size: clamp(22px, 2vw, 29px);
 }
 .belt .row svg {
   width: 100%;
   height: 100%;
-}
-.belt .run {
-  position: absolute;
-  left: -60px;
-  right: -60px;
-  bottom: 26px;
-  height: 34px;
-  background: repeating-linear-gradient(90deg, #3a2d5c 0 44px, #2c2149 44px 50px);
-  border-radius: 17px;
-  animation: roll 2.4s linear infinite;
-}
-.belt .legs {
-  position: absolute;
-  inset: auto 0 0;
-  height: 30px;
-  background:
-    radial-gradient(circle at 50% 10px, var(--sun) 0 4px, var(--red) 4.5px 11px, transparent 11.5px) 0 0/58px
-      30px repeat-x,
-    linear-gradient(var(--ink), var(--ink));
-}
-@keyframes roll {
-  to {
-    transform: translateX(50px);
-  }
+  color: var(--blue);
 }
 .counter {
-  background: var(--ink);
-  color: #fff;
-  padding-block: 26px 30px;
+  background: var(--sheet);
+  border-top: 4px double var(--ink);
+  padding-block: 24px 30px;
 }
 .counter > .in {
   display: grid;
@@ -350,51 +388,42 @@ textarea::placeholder {
   margin: auto;
   align-items: center;
 }
+/* Your stamp, in the corner of the form where a stamp goes. */
 .me {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-.me .parts {
   display: grid;
+  justify-items: center;
   gap: 6px;
-  grid-template-columns: 1fr;
+  text-align: center;
 }
-.me .parts button {
-  min-height: 34px;
-  padding: 3px 14px;
-  border: 0;
-  border-radius: 17px;
-  background: #42346a;
-  color: #fff;
-  font-weight: 600;
-  font-size: 14px;
+.me .affix {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border: 2px dashed var(--rule);
+  border-radius: 3px;
+  background: none;
 }
-.me .parts button:hover {
-  background: #56458a;
+.me .affix:hover {
+  border-color: var(--ink2);
+}
+.me .note {
+  font-size: 13px;
+  max-width: 17ch;
 }
 .go {
   display: grid;
   gap: 14px;
-}
-.go label,
-.lab {
-  font-weight: 800;
-  font-size: 15px;
 }
 .go .acts {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
-.note {
-  font-size: 14.5px;
-  line-height: 1.4;
-}
 .open {
   align-self: stretch;
-  background: #352959;
-  border-radius: 18px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
   padding: 16px;
   display: grid;
   gap: 10px;
@@ -406,9 +435,8 @@ textarea::placeholder {
 }
 .open input {
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   font-weight: 800;
-  border-color: transparent;
 }
 .open ul {
   list-style: none;
@@ -424,16 +452,16 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
+  background: var(--sheet);
   color: var(--ink);
-  border: 0;
-  border-radius: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
   padding: 6px 12px;
   min-height: 52px;
   text-align: left;
 }
 .open li button:hover {
-  background: var(--sky);
+  border-color: var(--ink);
 }
 .open li b {
   flex: 1;
@@ -453,22 +481,28 @@ textarea::placeholder {
   padding-bottom: 28px;
   align-content: start;
 }
+h2.sm {
+  font-size: 30px;
+}
+/* The round code, framed like a label on a parcel. */
 .codebox {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    var(--air) border-box;
-  border: 10px solid transparent;
-  border-radius: 14px;
+  margin: 4px;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
   padding: 12px 16px;
   color: var(--ink);
 }
 .codebox .fat {
-  font-size: 46px;
-  letter-spacing: 0.06em;
+  font-size: 56px;
+  letter-spacing: 0.12em;
+  color: var(--red);
 }
 .crew {
   display: grid;
@@ -495,31 +529,36 @@ textarea::placeholder {
 .crew .slot {
   width: 70px;
   aspect-ratio: 100/124;
-  border: 3px dashed var(--ink);
-  border-radius: 4px;
-  opacity: 0.28;
+  border: 2px dashed var(--ink);
+  border-radius: 2px;
+  opacity: 0.25;
 }
 .crew .x {
   font-size: 13px;
   min-height: 30px;
 }
 .crew .tag {
-  font-size: 13px;
+  font:
+    900 12px/1.3 'Big Shoulders Display',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   background: var(--ink);
-  color: #fff;
-  border-radius: 9px;
-  padding: 1px 9px;
+  color: var(--sheet);
+  border-radius: 2px;
+  padding: 2px 8px 1px;
 }
 .modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin: 10px 0 18px;
+  margin: 12px 0 18px;
 }
 .modes button {
-  border: 2.5px solid #d9d3e6;
-  background: #fff;
-  border-radius: 14px;
+  border: 1.5px solid var(--rule);
+  background: var(--sheet);
+  border-radius: 3px;
   padding: 12px;
   text-align: left;
   display: grid;
@@ -527,27 +566,35 @@ textarea::placeholder {
   align-content: start;
   line-height: 1.3;
   font-size: 14px;
-  color: var(--ink);
+  color: var(--ink2);
 }
 .modes button:hover {
-  border-color: var(--blue);
+  border-color: var(--ink);
 }
 .modes button[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--sun);
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--red);
+  background: #fff8f1;
 }
 .modes button:disabled {
   cursor: default;
 }
 .modes b {
   font:
-    400 19px/1.1 'Bagel Fat One',
-    Figtree,
+    900 21px/1 'Big Shoulders Display',
+    'Arial Narrow',
     sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.modes button[aria-pressed='true'] b {
+  color: var(--red);
 }
 .modes svg {
   width: 100%;
   height: 46px;
+  color: var(--blue);
 }
 .opts {
   display: flex;
@@ -561,9 +608,9 @@ textarea::placeholder {
   margin-top: 6px;
 }
 .seg button {
-  border: 0;
-  border-radius: 11px;
-  background: #ebe7f3;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  background: var(--sheet);
   color: var(--ink);
   min-height: 44px;
   padding: 6px 14px;
@@ -571,7 +618,7 @@ textarea::placeholder {
 }
 .seg button[aria-pressed='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--sheet);
 }
 .seg button:disabled {
   cursor: default;
@@ -604,19 +651,25 @@ textarea::placeholder {
   flex-wrap: wrap;
 }
 .pips i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2.5px solid var(--on);
+  width: 12px;
+  height: 12px;
+  border-radius: 1px;
+  border: 2px solid var(--on);
 }
 .pips i.on {
   background: var(--on);
 }
 .pips span {
-  font-weight: 800;
+  font:
+    900 18px/1 'Big Shoulders Display',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   margin-right: 4px;
   white-space: nowrap;
 }
+/* The timer, as a round postmark with the time left inked in red. */
 .dial {
   --p: 1;
   width: 58px;
@@ -625,27 +678,32 @@ textarea::placeholder {
   display: grid;
   place-items: center;
   flex: none;
-  background: conic-gradient(var(--red) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.6) 0);
+  background: conic-gradient(var(--red) calc(var(--p) * 1turn), rgba(30, 27, 24, 0.14) 0);
   font:
-    400 20px 'Bagel Fat One',
+    900 23px 'Big Shoulders Display',
+    'Arial Narrow',
     sans-serif;
   color: var(--ink);
 }
 .dial b {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
   display: grid;
   place-items: center;
-  font-weight: 400;
+  font-weight: 900;
 }
 .dial.hot {
   animation: throb 0.5s infinite alternate;
 }
+.dial.hot b {
+  color: var(--red);
+}
 @keyframes throb {
   to {
-    transform: scale(1.12);
+    transform: scale(1.1);
   }
 }
 .ask {
@@ -656,11 +714,15 @@ textarea::placeholder {
   display: block;
   font-size: 15px;
   font-weight: 600;
+  color: var(--ink2);
 }
 .ask strong {
   display: block;
-  font-weight: 400;
-  font-size: clamp(24px, 3.1vw, 40px);
+  font-weight: 900;
+  font-size: clamp(28px, 3.5vw, 46px);
+}
+.ask strong.hand {
+  font-size: clamp(26px, 3.2vw, 42px);
 }
 .write {
   display: grid;
@@ -670,36 +732,48 @@ textarea::placeholder {
   justify-items: center;
   padding-block: 12px;
 }
+/* The letter you write on: a form with a thin frame inside its edge. */
 .letter {
+  position: relative;
   width: 100%;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    var(--air) border-box;
-  border: 14px solid transparent;
-  border-radius: 12px;
-  padding: 16px 22px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 18px 24px 16px;
   display: grid;
   gap: 12px;
   color: var(--ink);
-  box-shadow: 0 8px 0 rgba(36, 26, 61, 0.18);
+  box-shadow: var(--lift);
+}
+.letter::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--rule);
+  pointer-events: none;
 }
 .letter textarea {
+  position: relative;
   border: 0;
-  border-bottom: 3px dashed #b9b0cf;
+  border-bottom: 2px dashed var(--rule);
   border-radius: 0;
+  background: transparent;
   resize: none;
   text-align: center;
   font:
-    34px/1.2 'Gochi Hand',
+    34px/1.2 'Patrick Hand',
+    'Comic Sans MS',
     cursive;
+  color: var(--blue);
   padding: 8px;
   min-height: 96px;
 }
 .letter textarea:focus {
   outline: 0;
-  border-color: var(--red);
+  border-bottom-color: var(--red);
 }
 .letter .line {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -724,8 +798,10 @@ textarea::placeholder {
   width: min(100cqw, 160cqh);
   aspect-ratio: 8/5;
   background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 8px 0 rgba(18, 12, 40, 0.28);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 0 rgba(30, 27, 24, 0.08),
+    0 18px 30px -18px rgba(60, 40, 15, 0.65);
   overflow: hidden;
 }
 .paper canvas {
@@ -752,13 +828,23 @@ textarea::placeholder {
   justify-items: center;
   gap: 14px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.93);
+  background: rgba(255, 253, 248, 0.94);
   color: var(--ink);
   padding: 16px;
   z-index: 3;
 }
 .over h2 {
-  font-size: clamp(26px, 3.6vw, 42px);
+  font-size: clamp(30px, 3.8vw, 46px);
+}
+/* "Posted", stamped across the page once it has gone. */
+.over .posted {
+  color: var(--red);
+  border: 3px solid currentColor;
+  outline: 1.5px solid currentColor;
+  outline-offset: 3px;
+  padding: 6px 16px 2px;
+  rotate: -4deg;
+  filter: url(#ink);
 }
 .over.peek {
   background: #fff;
@@ -770,15 +856,17 @@ textarea::placeholder {
   right: 10px;
   bottom: 10px;
   background: var(--red);
-  color: #fff;
-  border-radius: 12px;
+  color: #fff8ec;
+  border-radius: 2px;
   padding: 4px 12px;
 }
 .side {
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--sheet);
   color: var(--ink);
-  border-radius: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
   padding: 12px;
+  box-shadow: var(--lift);
   display: grid;
   gap: 10px;
   align-content: start;
@@ -793,8 +881,8 @@ textarea::placeholder {
 .pal label {
   aspect-ratio: 1;
   border: 0;
-  border-radius: 9px;
-  box-shadow: inset 0 0 0 1.5px rgba(36, 26, 61, 0.25);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1.5px rgba(30, 27, 24, 0.25);
   position: relative;
   overflow: hidden;
   cursor: pointer;
@@ -823,8 +911,8 @@ textarea::placeholder {
 .tools button,
 .sizes button {
   border: 0;
-  border-radius: 11px;
-  background: #ebe7f3;
+  border-radius: 2px;
+  background: var(--tint);
   min-height: 46px;
   display: grid;
   place-items: center;
@@ -832,12 +920,12 @@ textarea::placeholder {
 }
 .tools button:hover,
 .sizes button:hover {
-  background: #dcd5ea;
+  background: #e3d8c1;
 }
 .tools button[aria-pressed='true'],
 .sizes button[aria-pressed='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--sheet);
 }
 .tools button:disabled {
   opacity: 0.35;
@@ -857,8 +945,9 @@ textarea::placeholder {
 .sizes {
   display: flex;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 16px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
   padding: 6px;
 }
 .sizes button {
@@ -873,9 +962,10 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
   color: var(--ink);
-  border-radius: 16px;
+  border-radius: 3px;
   padding: 6px 14px;
   min-height: 58px;
   font-weight: 600;
@@ -886,22 +976,32 @@ input[type='range'] {
   width: 110px;
   height: 30px;
 }
+/* Who has posted: everyone's stamp, postmarked once they are done. */
 .who {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   justify-content: center;
 }
-.who span {
+.who > span,
+.route > span {
+  position: relative;
   --w: 34px;
-  opacity: 0.35;
-  transition:
-    opacity 0.3s,
-    transform 0.3s;
+  opacity: 0.4;
+  transition: opacity 0.3s;
 }
-.who span.ok {
+.who > span.ok,
+.route > span.ok {
   opacity: 1;
-  transform: translateY(-4px);
+}
+.who > span.ok::after,
+.route > span.ok::after {
+  content: '';
+  position: absolute;
+  inset: 24% -34% 24% 30%;
+  background: var(--cancel) center / 100% 100% no-repeat;
+  opacity: 0.8;
+  pointer-events: none;
 }
 .seen {
   width: min(100%, 620px, max(260px, calc((100vh - 452px) * 1.6)));
@@ -909,9 +1009,11 @@ input[type='range'] {
   aspect-ratio: 8/5;
   position: relative;
   background: #fff;
-  border-radius: 10px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   overflow: hidden;
-  box-shadow: 0 8px 0 rgba(36, 26, 61, 0.22);
+  box-shadow: var(--lift);
+  rotate: -0.8deg;
 }
 .seen canvas {
   width: 100%;
@@ -932,15 +1034,16 @@ input[type='range'] {
   padding-block: 24px;
 }
 .mid h2 {
-  font-size: clamp(34px, 6vw, 60px);
+  font-size: clamp(40px, 6.6vw, 70px);
   max-width: 16ch;
 }
 .mid p {
   max-width: 46ch;
   font-size: 17px;
+  color: var(--ink2);
 }
 
-/* reveal */
+/* reveal: envelopes on the left, pages laid out on the desk as they come out */
 #reveal {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
@@ -967,9 +1070,9 @@ input[type='range'] {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid #cdb98f;
+  border-radius: 3px;
+  background: var(--manila);
   color: var(--ink);
   padding: 6px 10px;
   text-align: left;
@@ -981,11 +1084,13 @@ input[type='range'] {
   cursor: default;
 }
 .pile li.now button {
-  background: var(--ink);
-  color: #fff;
+  background: var(--sheet);
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--red);
 }
 .pile li.done button {
-  background: #fff;
+  background: #f6efdf;
+  color: var(--ink2);
 }
 .pile .stamp {
   --w: 34px;
@@ -997,16 +1102,43 @@ input[type='range'] {
   min-height: 0;
 }
 .feed {
-  background: #fff;
+  border: 1px solid rgba(30, 27, 24, 0.16);
+  border-radius: 3px;
   color: var(--ink);
-  border-radius: 20px;
   overflow: auto;
-  padding: 22px;
+  padding: 0 22px 26px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  align-items: center;
+  gap: 22px;
   scroll-behavior: smooth;
   position: relative;
+}
+/* The envelope's route: everyone it passes through, postmarked as their page comes out. */
+.route {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  padding: 12px 0 10px;
+  background-color: var(--desk);
+  background-image: var(--grain);
+  border-bottom: 1px dashed rgba(30, 27, 24, 0.28);
+}
+.route > span.ok::after {
+  inset: 26% -14% 26% 36%;
+}
+.route > span + span::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + 3px);
+  top: 50%;
+  width: 10px;
+  border-top: 1.5px dashed rgba(30, 27, 24, 0.45);
 }
 .feed .env {
   margin: auto;
@@ -1019,75 +1151,87 @@ input[type='range'] {
   width: min(340px, 70vw);
 }
 .feed .env h2 {
-  font-size: clamp(28px, 4vw, 44px);
+  font-size: clamp(32px, 4.2vw, 48px);
 }
 .pg {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
   animation: drop 0.35s ease-out;
 }
-.pg.r {
-  flex-direction: row-reverse;
-}
 .pg .by {
-  font-weight: 800;
-  font-size: 14.5px;
-  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    900 15px/1 'Big Shoulders Display',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink2);
 }
-.pg.r .by {
-  text-align: right;
+.pg .body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+.pg:nth-of-type(odd) .body > * {
+  rotate: -0.6deg;
+}
+.pg:nth-of-type(even) .body > * {
+  rotate: 0.5deg;
 }
 .pg .say {
-  font-size: clamp(24px, 3vw, 34px);
-  background: var(--sun);
-  border-radius: 18px 18px 18px 4px;
-  padding: 12px 20px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  box-shadow: var(--lift);
+  padding: 14px 24px;
   width: fit-content;
   max-width: 100%;
+  text-align: center;
+}
+.pg .say:not(.hand) {
+  font-size: 18px;
+  font-style: italic;
+  color: var(--ink2);
 }
 .pg .pic {
-  width: min(540px, 100%);
+  width: min(560px, 100%);
   aspect-ratio: 8/5;
   background: #fff;
-  border: 3px solid var(--ink);
-  border-radius: 14px;
+  border: 1px solid var(--rule);
+  box-shadow: var(--lift);
   overflow: hidden;
   position: relative;
-}
-.pg.r .pic,
-.pg.r .say {
-  margin-left: auto;
-}
-.pg.r .say {
-  border-radius: 18px 18px 4px 18px;
 }
 .pg .pic canvas {
   width: 100%;
   height: 100%;
   display: block;
 }
-.pg .body {
-  flex: 1;
-  position: relative;
-}
-.pg .stamp {
-  --w: 46px;
-}
+/* Reactions land as rubber stamps. */
 .ink {
   position: absolute;
   font:
-    400 30px 'Bagel Fat One',
+    900 32px/1 'Big Shoulders Display',
+    'Arial Narrow',
     sans-serif;
+  letter-spacing: 0.08em;
   color: var(--red);
-  border: 4px solid;
-  border-radius: 10px;
-  padding: 0 10px;
-  opacity: 0.86;
+  border: 3px solid;
+  outline: 1.5px solid;
+  outline-offset: 2px;
+  border-radius: 2px;
+  padding: 5px 10px 2px;
+  opacity: 0.88;
   pointer-events: none;
   animation: thud 0.22s ease-in;
   z-index: 4;
-  background: rgba(255, 255, 255, 0.35);
+  filter: url(#ink);
 }
 @keyframes thud {
   from {
@@ -1114,21 +1258,30 @@ input[type='range'] {
   gap: 8px;
   align-items: center;
 }
+/* The buttons keep to the right, even when they drop below the reactions. */
+#dr {
+  margin-left: auto;
+}
 .ctl .rx {
-  border: 3px solid;
-  border-radius: 10px;
-  background: #fff;
+  border: 2.5px solid;
+  outline: 1px solid;
+  outline-offset: 2px;
+  border-radius: 2px;
+  background: var(--sheet);
   min-height: 44px;
-  padding: 2px 11px;
+  margin: 3px;
+  padding: 2px 12px;
   font:
-    400 18px 'Bagel Fat One',
+    900 19px 'Big Shoulders Display',
+    'Arial Narrow',
     sans-serif;
+  letter-spacing: 0.08em;
 }
 .ctl .rx:hover {
   rotate: -4deg;
 }
 .lost {
-  color: var(--dim);
+  color: var(--ink2);
   font-style: italic;
   display: grid;
   place-content: center;
@@ -1142,28 +1295,29 @@ input[type='range'] {
   translate: -50% 0;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   background: var(--ink);
-  color: #fff;
-  border-radius: 14px;
+  color: var(--sheet);
+  border-radius: 3px;
   padding: 12px 18px;
   font-weight: 600;
   z-index: 20;
   max-width: min(92vw, 520px);
   text-align: center;
-  border: 2px solid #fff;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
 }
 dialog {
-  border: 0;
-  border-radius: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
   padding: 24px;
   max-width: min(92vw, 560px);
   color: var(--ink);
-  background: #fff;
+  background: var(--sheet);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
 }
 dialog::backdrop {
-  background: rgba(36, 26, 61, 0.6);
+  background: rgba(30, 27, 24, 0.55);
 }
 dialog h2 {
-  font-size: 32px;
+  font-size: 38px;
   margin-bottom: 12px;
 }
 dialog ol {
@@ -1286,15 +1440,31 @@ dialog ol {
   }
 }
 @media (max-width: 600px) {
-  header .logo {
-    font-size: 22px;
+  header .logo span {
+    font-size: 19px;
   }
   .counter > .in {
     grid-template-columns: minmax(0, 1fr);
   }
-  .me .parts {
-    grid-template-columns: repeat(2, 1fr);
-    flex: 1;
+  /* On phones the stamp sits beside its caption instead of above it. */
+  .me {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+    gap: 14px;
+  }
+  .me .note {
+    max-width: none;
+  }
+  .me .affix {
+    padding: 6px;
+  }
+  .me .stamp {
+    --w: 62px !important;
+  }
+  .belt .row {
+    padding: 18px 0 26px;
   }
   .go .acts .btn {
     flex: 1 1 auto;
@@ -1303,14 +1473,16 @@ dialog ol {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .letter {
-    padding: 14px;
-    border-width: 10px;
+    padding: 14px 16px 12px;
   }
   .letter textarea {
-    font-size: 27px;
+    font-size: 28px;
   }
   .belt .row > div {
     width: 200px;
+  }
+  .belt .row > .say {
+    width: 180px;
   }
   .status {
     gap: 8px;
@@ -1319,10 +1491,13 @@ dialog ol {
     display: none;
   }
   .feed {
-    padding: 14px;
+    padding: 0 14px 18px;
   }
   .card {
     padding: 16px;
+  }
+  .codebox .fat {
+    font-size: 48px;
   }
   .sizes button {
     width: 40px;
@@ -1372,6 +1547,17 @@ dialog ol {
   user-select: none;
   -webkit-touch-callout: none;
 }
+@media (max-width: 600px) and (orientation: portrait) {
+  /* On phones held upright, the prompt gets a line of its own under the turn count and the timer. */
+  .status {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .status .ask {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
 @media (max-width: 600px) {
   /* On phones, show at most two rows of empty seats, so the host reaches the start button sooner. */
   .crew li[aria-hidden]:nth-child(n + 7) {
@@ -1395,8 +1581,8 @@ dialog ol {
     min-height: 52px;
     padding-block: 4px;
   }
-  header .logo {
-    font-size: 20px;
+  header .logo span {
+    font-size: 18px;
   }
   #turn {
     min-height: 0;
@@ -1410,23 +1596,23 @@ dialog ol {
     display: none;
   }
   .pips span {
-    font-size: 14px;
+    font-size: 15px;
   }
   .ask small {
     font-size: 13px;
   }
   .ask strong {
-    font-size: 20px;
-    line-height: 1.15;
+    font-size: 22px;
+    line-height: 1.1;
   }
   .dial {
     width: 46px;
     height: 46px;
-    font-size: 16px;
+    font-size: 18px;
   }
   .dial b {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
   /* Writing and guessing: the drawing or last line beside the letter, not above it. */
@@ -1443,7 +1629,6 @@ dialog ol {
   }
   .letter {
     padding: 10px 14px;
-    border-width: 10px;
     gap: 8px;
   }
   .letter textarea {
@@ -1461,30 +1646,93 @@ dialog ol {
     --w: 72px !important;
   }
   .mid h2 {
-    font-size: 30px;
+    font-size: 32px;
   }
 
-  /* Opening the envelopes */
+  /* Opening the envelopes: the pages get the full height on the left,
+     and the envelopes and buttons stand in a column on the right. */
   #reveal {
     height: calc(100vh - 52px - env(safe-area-inset-bottom, 0px));
     height: calc(100dvh - 52px - env(safe-area-inset-bottom, 0px));
     min-height: 0;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) 156px;
+    grid-template-rows: minmax(44px, 1fr) auto auto;
+    grid-template-areas:
+      'feed pile'
+      'feed rx'
+      'feed dr';
+    gap: 8px 10px;
     padding-bottom: 8px;
   }
+  #reveal .read,
+  #reveal .ctl {
+    display: contents;
+  }
   .feed {
-    padding: 12px;
+    grid-area: feed;
+    padding: 0 12px 12px;
     gap: 12px;
+  }
+  .pile {
+    grid-area: pile;
+    display: grid;
+    overflow: auto;
+    gap: 6px;
+    padding: 0;
+  }
+  .pile li button {
+    min-height: 44px;
+    padding: 4px 8px;
+    gap: 8px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .pile li button span:last-child {
+    display: inline;
+  }
+  .pile .stamp {
+    --w: 24px !important;
+  }
+  #rx {
+    grid-area: rx;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+  .ctl .rx {
+    min-height: 38px;
+    padding: 2px 4px;
+    font-size: 17px;
+  }
+  #dr {
+    grid-area: dr;
+    display: grid;
+    gap: 6px;
+    margin-left: 0;
+  }
+  #dr .btn {
+    width: 100%;
+    min-height: 42px;
+    padding: 4px 8px;
+    font-size: 17px;
+    white-space: normal;
+    line-height: 1.05;
+  }
+  .route {
+    padding: 4px 0;
+  }
+  .route .stamp {
+    --w: 20px !important;
   }
   .feed .env svg {
     width: min(200px, 40vw);
   }
   .feed .env h2 {
-    font-size: 26px;
+    font-size: 28px;
   }
   .pg .pic {
-    width: min(540px, 100%, calc((100vh - 170px) * 1.6));
-    width: min(540px, 100%, calc((100dvh - 170px) * 1.6));
+    width: min(540px, 100%, calc((100vh - 150px) * 1.6));
+    width: min(540px, 100%, calc((100dvh - 150px) * 1.6));
   }
   .pg .say {
     font-size: 22px;
@@ -1492,7 +1740,7 @@ dialog ol {
 }
 
 /* Wide enough for three columns: colours and brush on the left, paper in the middle,
-   tools and Done on the right. Narrower phones held sideways keep the stacked layout and scroll. */
+   tools and the send button on the right. Narrower phones held sideways keep the stacked layout and scroll. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 700px) {
   #turn[data-kind='draw'] {
     height: calc(100vh - 52px - env(safe-area-inset-bottom, 0px));
@@ -1587,8 +1835,8 @@ dialog ol {
     align-items: center;
     justify-content: center;
   }
-  #turn[data-kind='draw'] .who span {
-    --w: 26px;
+  #turn[data-kind='draw'] .who .stamp {
+    --w: 26px !important;
   }
   #turn[data-kind='draw'] .sizes i {
     max-width: 22px;
